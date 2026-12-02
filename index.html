@@ -17,19 +17,87 @@
       <section class="hud-panel" aria-label="Game Information and Live Statistics">
         <div class="hud-item">
           <span class="hud-label" id="levelLabel">Level:</span>
+          <svg class="hud-icon" aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M12 20v-8m0 3c-4.8 0-7-2.8-7-6.5 4.5 0 7 2.2 7 6.5Zm0-3c0-4.3 2.5-6.5 7-6.5 0 3.7-2.2 6.5-7 6.5Z" />
+          </svg>
           <span id="levelValue" class="hud-value" aria-labelledby="levelLabel" aria-live="polite">1 / 5</span>
         </div>
         <div class="hud-item">
           <span class="hud-label" id="scoreLabel">Score:</span>
+          <svg class="hud-icon hud-icon-gold" aria-hidden="true" viewBox="0 0 24 24">
+            <path d="m12 3 2.4 5 5.5.8-4 3.9.9 5.5-4.8-2.6-4.8 2.6.9-5.5-4-3.9 5.5-.8L12 3Z" />
+          </svg>
           <span id="scoreValue" class="hud-value" aria-labelledby="scoreLabel" aria-live="polite">0</span>
         </div>
-        <div class="hud-item">
+        <div class="hud-item territory-hud-item">
           <span class="hud-label" id="territoryLabel">Territory:</span>
+          <svg class="hud-icon" aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M12 20v-7m0 2C7.2 15 4 12.2 4 8c4.8 0 8 2.5 8 7Zm0-3c0-4.5 2.5-7 7-7 0 4.2-2.4 7-7 7Z" />
+            <path d="M6 20h12" />
+          </svg>
           <span id="territoryValue" class="hud-value" aria-labelledby="territoryLabel" aria-live="polite">0%</span>
+        </div>
+        <div class="hud-item flower-hud-item">
+          <span class="hud-label" id="flowerLabel">Flowers:</span>
+          <svg class="hud-icon hud-icon-flower" aria-hidden="true" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="2.1" />
+            <ellipse cx="12" cy="6.5" rx="2.1" ry="3" />
+            <ellipse cx="17.2" cy="10.2" rx="2.1" ry="3" transform="rotate(72 17.2 10.2)" />
+            <ellipse cx="15.2" cy="16.3" rx="2.1" ry="3" transform="rotate(144 15.2 16.3)" />
+            <ellipse cx="8.8" cy="16.3" rx="2.1" ry="3" transform="rotate(216 8.8 16.3)" />
+            <ellipse cx="6.8" cy="10.2" rx="2.1" ry="3" transform="rotate(288 6.8 10.2)" />
+          </svg>
+          <span id="flowerValue" class="hud-value" aria-labelledby="flowerLabel" aria-live="polite">0 / 8</span>
+        </div>
+        <div class="hud-item forest-only-hud-item">
+          <span class="hud-label" id="seedLabel">Magical seeds:</span>
+          <svg class="hud-icon hud-icon-seed" aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M19.5 4.5C11 4.5 5.2 7.6 5.2 13.2a5.3 5.3 0 0 0 5.3 5.3c5.6 0 9-5.8 9-14Z" />
+            <path d="M4 20c3.1-4.3 6.7-7.3 12-10" />
+          </svg>
+          <span id="seedValue" class="hud-value" aria-labelledby="seedLabel" aria-live="polite">0 / 3</span>
+        </div>
+        <div class="hud-item forest-only-hud-item">
+          <span class="hud-label" id="treeLabel">Trees restored:</span>
+          <svg class="hud-icon hud-icon-tree" aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M12 21v-7m0 1-4 3m4-6 4 3" />
+            <path d="M12 3 8 9h2l-4 5h12l-4-5h2l-4-6Z" />
+          </svg>
+          <span id="treeValue" class="hud-value" aria-labelledby="treeLabel" aria-live="polite">0 / 3</span>
         </div>
         <div class="hud-item">
           <span class="hud-label" id="statusLabel">Status:</span>
+          <svg class="hud-icon hud-icon-gold" aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4m0-12.8L17 7M7 17l-1.4 1.4" />
+            <circle cx="12" cy="12" r="4" />
+          </svg>
           <span id="statusValue" class="hud-value" aria-labelledby="statusLabel" aria-live="polite">Ready</span>
+        </div>
+        <span id="flowerCollectionMessage" class="sr-only" aria-live="polite" aria-atomic="true"></span>
+      </section>
+
+      <section class="territory-progress" aria-labelledby="territoryProgressLabel">
+        <div class="territory-progress-heading">
+          <span id="territoryProgressLabel">Garden restoration</span>
+          <span id="territoryProgressValue">0% of 20%</span>
+        </div>
+        <p id="forestObjectiveInstructions" class="forest-objective-instructions" hidden>
+          Find the three golden seeds, then press E beside each ancient tree to bring it back to life.
+        </p>
+        <p id="forestInteractionPrompt" class="forest-interaction-prompt" aria-live="polite" hidden></p>
+        <span id="forestAnnouncement" class="sr-only" aria-live="polite" aria-atomic="true"></span>
+        <div
+          id="territoryProgress"
+          class="territory-progress-track"
+          role="progressbar"
+          aria-labelledby="territoryProgressLabel"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="0"
+          aria-valuetext="0% captured"
+        >
+          <span id="territoryProgressFill" class="territory-progress-fill"></span>
+          <span class="territory-progress-target" aria-hidden="true"></span>
         </div>
       </section>
 
@@ -58,6 +126,133 @@
         </div>
       </main>
 
+      <section
+        id="levelIntroOverlay"
+        class="level-intro-overlay"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="levelIntroTitle"
+        aria-describedby="levelIntroMessage"
+        hidden
+      >
+        <div class="celebration-particles intro-particles" aria-hidden="true">
+          <span class="celebration-particle particle-leaf"></span>
+          <span class="celebration-particle particle-gold"></span>
+          <span class="celebration-particle particle-flower"></span>
+          <span class="celebration-particle particle-leaf"></span>
+          <span class="celebration-particle particle-gold"></span>
+          <span class="celebration-particle particle-flower"></span>
+          <span class="celebration-particle particle-leaf"></span>
+          <span class="celebration-particle particle-gold"></span>
+          <span class="celebration-particle particle-flower"></span>
+        </div>
+        <div class="level-intro-card">
+          <div class="intro-glasshouse-art" aria-hidden="true">
+            <span class="intro-sun"></span>
+            <span class="intro-hill intro-hill-back"></span>
+            <span class="intro-hill intro-hill-front"></span>
+            <span class="intro-arch"></span>
+            <span class="intro-plant intro-plant-left"></span>
+            <span class="intro-plant intro-plant-right"></span>
+            <span class="intro-path"></span>
+          </div>
+          <p id="levelIntroEyebrow" class="completion-eyebrow">YOUR BOTANICAL ADVENTURE BEGINS</p>
+          <h2 id="levelIntroTitle" class="intro-title">LEVEL 1</h2>
+          <p id="levelIntroSubtitle" class="intro-subtitle">BEGINNER GARDEN</p>
+          <p id="levelIntroMessage" class="completion-message">
+            Follow the garden paths, gather your first territory, and help this quiet greenhouse bloom.
+          </p>
+          <div class="intro-highlights">
+            <div class="intro-highlight">
+              <span class="intro-highlight-icon" aria-hidden="true">✿</span>
+              <span><strong id="introTargetValue">20%</strong><small id="introTargetLabel">GARDEN TARGET</small></span>
+            </div>
+            <div class="intro-highlight">
+              <span class="intro-highlight-icon intro-leaf-icon" aria-hidden="true"></span>
+              <span><strong id="introPatrolValue">68%</strong><small id="introPatrolLabel">GUARD PATROLS</small></span>
+            </div>
+          </div>
+          <p id="introControls" class="intro-controls">Move with <kbd>ARROWS</kbd> or <kbd>WASD</kbd></p>
+          <button id="beginLevelBtn" class="btn btn-primary intro-start-button" type="button">
+            ENTER THE GARDEN
+          </button>
+        </div>
+      </section>
+
+      <section
+        id="gameOverOverlay"
+        class="game-over-overlay"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="gameOverTitle"
+        aria-describedby="gameOverMessage"
+        hidden
+      >
+        <div class="game-over-card">
+          <div class="game-over-orbit" aria-hidden="true">
+            <span class="game-over-orbit-leaf"></span>
+            <span class="game-over-orbit-glow"></span>
+          </div>
+          <p class="completion-eyebrow">THE WARDENS FOUND YOUR TRAIL</p>
+          <h2 id="gameOverTitle" class="game-over-title">GAME OVER</h2>
+          <p id="gameOverMessage" class="completion-message">
+            Your enchanted garden is still waiting. Take another path and try again.
+          </p>
+          <button id="gameOverRetryBtn" class="btn btn-primary" type="button">RETRY LEVEL</button>
+        </div>
+      </section>
+
+      <section
+        id="levelCompleteOverlay"
+        class="level-complete-overlay"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="levelCompleteTitle"
+        aria-describedby="levelCompleteMessage"
+        hidden
+      >
+        <div class="celebration-particles" aria-hidden="true">
+          <span class="celebration-particle particle-leaf"></span>
+          <span class="celebration-particle particle-gold"></span>
+          <span class="celebration-particle particle-flower"></span>
+          <span class="celebration-particle particle-leaf"></span>
+          <span class="celebration-particle particle-gold"></span>
+          <span class="celebration-particle particle-flower"></span>
+          <span class="celebration-particle particle-leaf"></span>
+          <span class="celebration-particle particle-gold"></span>
+          <span class="celebration-particle particle-leaf"></span>
+          <span class="celebration-particle particle-flower"></span>
+          <span class="celebration-particle particle-gold"></span>
+          <span class="celebration-particle particle-leaf"></span>
+        </div>
+        <div class="level-complete-card">
+          <div class="completion-emblem" aria-hidden="true">
+            <span class="completion-emblem-leaf"></span>
+            <span class="completion-emblem-flower">✿</span>
+            <span class="completion-emblem-leaf"></span>
+          </div>
+          <p id="levelCompleteEyebrow" class="completion-eyebrow">A GARDEN RESTORED</p>
+          <h2 id="levelCompleteTitle" class="completion-title">LEVEL 1 COMPLETE</h2>
+          <p id="levelCompleteMessage" class="completion-message">
+            Your careful survey has helped the Beginner Garden flourish.
+          </p>
+          <div class="completion-stats">
+            <div class="completion-stat">
+              <span class="completion-stat-label">FINAL SCORE</span>
+              <strong id="completionScore">0</strong>
+            </div>
+            <div class="completion-stat">
+              <span id="completionTerritoryLabel" class="completion-stat-label">TERRITORY CAPTURED</span>
+              <strong id="completionTerritory">0%</strong>
+            </div>
+          </div>
+          <div class="completion-actions">
+            <button id="completionNextBtn" class="btn btn-primary" type="button">NEXT LEVEL</button>
+            <button id="completionReplayBtn" class="btn btn-secondary" type="button">PLAY AGAIN</button>
+          </div>
+        </div>
+      </section>
+
       <section class="game-actions" aria-label="Game Action Buttons">
         <button id="startBtn" class="btn btn-primary" type="button" aria-label="Start Game">Start Game</button>
         <button id="pauseBtn" class="btn btn-secondary" type="button" aria-label="Pause Game">Pause</button>
@@ -69,37 +264,38 @@
           <h2 id="levelInfoHeading" class="section-heading">Level Information</h2>
           <dl class="level-details">
             <div class="level-detail-row">
-              <dt>Conservatory Wing</dt>
-              <dd id="levelNameValue">Emerald Atrium</dd>
+              <dt id="levelSectionLabel">Conservatory Wing</dt>
+              <dd id="levelNameValue">LEVEL 1 - BEGINNER GARDEN</dd>
             </div>
             <div class="level-detail-row">
-              <dt>Capture Target</dt>
-              <dd id="levelTargetValue">75% Territory</dd>
+              <dt id="levelTargetLabel">Capture Target</dt>
+              <dd id="levelTargetValue">20% Territory</dd>
             </div>
             <div class="level-detail-row">
-              <dt>Patrol Threat</dt>
+              <dt id="levelGuardsLabel">Patrol Threat</dt>
               <dd id="levelGuardsValue">1 Sound-Sensitive Guard</dd>
             </div>
           </dl>
           <p id="levelDescription" class="level-description">
-            Survey the sunlit atrium glasshouse and reclaim overgrown garden plots while avoiding patrolling conservatory guards.
+            A peaceful first survey: reclaim 20% of the garden and learn the paths.
           </p>
         </section>
 
         <section id="gameInstructions" class="instructions-section" aria-labelledby="instructionsHeading">
           <h2 id="instructionsHeading" class="section-heading">How to Play</h2>
           <ul class="instructions-list">
-            <li>Trace safe paths from the conservatory border to enclose and claim glowing botanical territory.</li>
-            <li>Complete closed loops cleanly without letting guards cross your active trail.</li>
-            <li>Watch your movement noise—sound-sensitive guards react to footsteps and nearby disturbances.</li>
-            <li>Reach the target territory percentage to unlock the next greenhouse wing.</li>
+            <li id="instructionOne">Trace safe paths from the conservatory border to enclose and claim glowing botanical territory.</li>
+            <li id="instructionTwo">Complete closed loops cleanly without letting guards cross your active trail.</li>
+            <li id="instructionThree">Touch glowing flowers for bonus points; enchanted root stones block your path.</li>
+            <li id="instructionFour">Watch your movement noise—sound-sensitive guards react to footsteps and nearby disturbances.</li>
+            <li id="instructionFive">Reach the target territory percentage to unlock the next greenhouse wing.</li>
           </ul>
         </section>
       </div>
 
       <footer class="controls-guide" aria-labelledby="controlsHeading">
         <h2 id="controlsHeading" class="controls-heading">Controls</h2>
-        <p class="controls-text">
+        <p id="controlsText" class="controls-text">
           Move with <strong>Arrow Keys</strong> or <strong>WASD</strong>. Enclose garden beds to capture territory and move quietly around sound-sensitive guards.
         </p>
       </footer>
