@@ -125,6 +125,209 @@ const GAME_CONFIG = {
   },
 };
 
+const LEVEL_CONFIG = [
+  {
+    name: "LEVEL 1 - BEGINNER GARDEN",
+    description: "A peaceful first survey: reclaim 20% of the garden and learn the paths.",
+    territoryTarget: 20,
+    guardSpeedMultiplier: 0.68,
+  },
+  {
+    name: "LEVEL 2 - ENCHANTED GARDEN",
+    description: "Gather enchanted blooms, weave around root stones, and claim 30% of the garden.",
+    territoryTarget: 30,
+    guardSpeedMultiplier: 0.78,
+    theme: "enchanted",
+  },
+  {
+    name: "LEVEL 3 - THE LOST TREE SPIRITS",
+    description: "Find three magical seeds and press E beside each ancient tree to restore the forest.",
+    territoryTarget: 100,
+    guardSpeedMultiplier: 0.88,
+    theme: "autumn",
+  },
+  {
+    name: "LEVEL 4 - THE LOST WATER KINGDOM",
+    description: "Explore a tropical island, recover four water crystals, and restore three ancient gates.",
+    territoryTarget: 100,
+    guardSpeedMultiplier: 0.98,
+    theme: "island",
+  },
+  {
+    name: "Glasshouse Crown",
+    description: "Restore the final glasshouse wing and complete your survey.",
+    territoryTarget: 100,
+    guardSpeedMultiplier: 1.08,
+  },
+];
+
+const FLOWER_LOCATIONS = [
+  { col: 4, row: 3, name: "Primrose", magicalName: "Moonbloom", points: 100 },
+  { col: 10, row: 7, name: "Bluebell", magicalName: "Starpetal", points: 100 },
+  { col: 14, row: 11, name: "Camellia", magicalName: "Wispflower", points: 100 },
+  { col: 25, row: 4, name: "Marigold", magicalName: "Dreamblossom", points: 100 },
+  { col: 25, row: 9, name: "Iris", magicalName: "Moonbloom", points: 100 },
+  { col: 3, row: 15, name: "Daisy", magicalName: "Starpetal", points: 100 },
+  { col: 4, row: 2, name: "Camellia", magicalName: "Wispflower", points: 100 },
+  { col: 27, row: 13, name: "Primrose", magicalName: "Dreamblossom", points: 100 },
+];
+
+const ENCHANTED_OBSTACLE_TILES = new Set([
+  "4,8",
+  "14,7",
+  "4,10",
+  "9,14",
+]);
+
+const FOREST_SEED_LOCATIONS = [
+  { col: 3, row: 12, name: "Amber Seed" },
+  { col: 26, row: 12, name: "Sunseed" },
+  { col: 15, row: 2, name: "Spirit Seed" },
+];
+
+const FOREST_TREES = [
+  { col: 5, row: 4, name: "The Emberheart", restored: false, restoredAtMs: null },
+  { col: 23, row: 4, name: "The Golden Bough", restored: false, restoredAtMs: null },
+  { col: 15, row: 13, name: "The Hollow Elder", restored: false, restoredAtMs: null },
+];
+
+const FOREST_BRIDGES = [6, 15, 24];
+const FOREST_RIVER_HALF_WIDTH = 21;
+const FOREST_BRIDGE_WIDTH = 30;
+const FOREST_BRIDGE_HEIGHT = 70;
+const FOREST_DECORATIVE_TREES = [
+  { col: 2, row: 3, shade: "#a84d35" },
+  { col: 11, row: 5, shade: "#d18c43" },
+  { col: 27, row: 3, shade: "#b65a3b" },
+  { col: 3, row: 6, shade: "#c89d50" },
+  { col: 10, row: 16, shade: "#9b6438" },
+  { col: 27, row: 16, shade: "#cf9148" },
+];
+const FOREST_OBSTACLE_TILES = new Set([
+  "2,7",
+  "11,2",
+  "27,6",
+  "26,14",
+  "8,5",
+  "9,5",
+  "19,4",
+  "20,4",
+  "8,13",
+  "9,13",
+  "21,14",
+  "22,14",
+  ...FOREST_DECORATIVE_TREES.map(({ col, row }) => `${col},${row}`),
+  ...FOREST_TREES.map(({ col, row }) => `${col},${row}`),
+]);
+
+const FOREST_CREATURE_ROUTES = [
+  [
+    { col: 10, row: 14 },
+    { col: 11, row: 14 },
+    { col: 11, row: 15 },
+    { col: 10, row: 15 },
+  ],
+  [
+    { col: 24, row: 5 },
+    { col: 25, row: 5 },
+    { col: 25, row: 6 },
+    { col: 24, row: 6 },
+  ],
+];
+
+const ISLAND_CRYSTAL_LOCATIONS = [
+  { col: 3, row: 3, name: "Sunstone Crystal", color: "#ffd86d" },
+  { col: 26, row: 3, name: "Tideglass Crystal", color: "#79f2e3" },
+  { col: 3, row: 14, name: "Coralheart Crystal", color: "#ff9d8b" },
+  { col: 26, row: 14, name: "Moonwater Crystal", color: "#a7d8ff" },
+];
+
+const ISLAND_GATE_CONFIG = [
+  { name: "Coral Gate", col: 10, consoleCol: 10, consoleRow: 7 },
+  { name: "Tide Gate", col: 15, consoleCol: 15, consoleRow: 7 },
+  { name: "Pearl Gate", col: 20, consoleCol: 20, consoleRow: 7 },
+];
+
+const ISLAND_FIXED_BRIDGES = [5, 25];
+const ISLAND_RIVER_HALF_WIDTH = 21;
+const ISLAND_BRIDGE_WIDTH = 30;
+const ISLAND_BRIDGE_HEIGHT = 70;
+const ISLAND_PONDS = [
+  { col: 8, row: 4, radiusX: 1.7, radiusY: 1.05, stones: [7, 8, 9] },
+  { col: 22, row: 13, radiusX: 1.7, radiusY: 1.05, stones: [21, 22, 23] },
+];
+const ISLAND_STEPPING_STONES = new Set([
+  ...ISLAND_PONDS.flatMap((pond) => pond.stones.map((col) => `${col},${pond.row}`)),
+]);
+const ISLAND_PALMS = [
+  { col: 7, row: 2, frond: "#49b985" },
+  { col: 8, row: 2, frond: "#65c98f" },
+  { col: 22, row: 2, frond: "#47a77d" },
+  { col: 23, row: 2, frond: "#73c17e" },
+  { col: 7, row: 6, frond: "#59b77e" },
+  { col: 24, row: 6, frond: "#4ca982" },
+  { col: 8, row: 12, frond: "#58b683" },
+  { col: 21, row: 12, frond: "#6ac391" },
+  { col: 6, row: 15, frond: "#49a878" },
+  { col: 23, row: 15, frond: "#70bf7d" },
+];
+const ISLAND_RUINS = [
+  { col: 3, row: 7 },
+  { col: 27, row: 7 },
+  { col: 4, row: 12 },
+  { col: 25, row: 12 },
+];
+const ISLAND_SCENERY_OBSTACLES = new Set([
+  ...ISLAND_PALMS.map(({ col, row }) => `${col},${row}`),
+  ...ISLAND_RUINS.map(({ col, row }) => `${col},${row}`),
+  "13,4",
+  "14,4",
+  "15,4",
+  "16,4",
+  "17,4",
+  "13,5",
+  "14,5",
+  "15,5",
+  "16,5",
+  "17,5",
+]);
+const ISLAND_CREATURE_ROUTES = [
+  [
+    { col: 8, row: 11 },
+    { col: 9, row: 11 },
+    { col: 9, row: 12 },
+    { col: 8, row: 12 },
+  ],
+  [
+    { col: 20, row: 3 },
+    { col: 21, row: 3 },
+    { col: 21, row: 4 },
+    { col: 20, row: 4 },
+  ],
+];
+const ISLAND_GUARD_ROUTES = [
+  [
+    { col: 9, row: 2, pauseMs: 260 },
+    { col: 12, row: 2 },
+    { col: 12, row: 6, pauseMs: 320 },
+    { col: 9, row: 6 },
+  ],
+  [
+    { col: 16, row: 12, pauseMs: 260 },
+    { col: 19, row: 12 },
+    { col: 19, row: 16, pauseMs: 320 },
+    { col: 16, row: 16 },
+  ],
+];
+
+const TOTAL_CAPTURABLE_TILES =
+  (GAME_CONFIG.grid.cols - 2) * (GAME_CONFIG.grid.rows - 2);
+
+function getTerritoryTargetCount() {
+  const level = LEVEL_CONFIG[gameState.currentLevel - 1];
+  return Math.ceil((TOTAL_CAPTURABLE_TILES * level.territoryTarget) / 100);
+}
+
 /**
  * Maps Arrow keys and WASD inputs to grid movement vectors.
  */
@@ -146,7 +349,10 @@ const gameState = {
   canvas: null,
   ctx: null,
   initialized: false,
+  isGameStarted: false,
   isGameOver: false,
+  isLevelComplete: false,
+  currentLevel: 1,
   gridBounds: {
     offsetX: 0,
     offsetY: 0,
@@ -155,6 +361,37 @@ const gameState = {
   },
   gardenGrid: [],
   guards: [],
+  flowers: [],
+  flowerCollection: {
+    collectedCount: 0,
+    effects: [],
+    notice: null,
+    announcementElement: null,
+  },
+  forestAdventure: {
+    seeds: [],
+    seedsCollected: 0,
+    seedsAvailable: 0,
+    trees: [],
+    creatures: [],
+    effects: [],
+    prompt: null,
+    announcementElement: null,
+    notice: null,
+  },
+  islandAdventure: {
+    crystals: [],
+    crystalsCollected: 0,
+    gates: [],
+    creatures: [],
+    effects: [],
+    notice: null,
+    announcementElement: null,
+    activeGateIndex: null,
+    selectedPipeIndex: 0,
+    templeRestorationStartedAtMs: null,
+    templeRestored: false,
+  },
   capturePath: {
     isActive: false,
     isClosed: false,
@@ -173,6 +410,9 @@ const gameState = {
   hud: {
     scoreAnimation: null,
     territoryElement: null,
+    territoryProgress: null,
+    territoryProgressFill: null,
+    territoryProgressValue: null,
     territoryAnimation: {
       from: 0,
       to: 0,
@@ -203,6 +443,133 @@ const gameState = {
     lastTimestamp: 0,
   },
 };
+
+function isEnchantedGarden() {
+  return LEVEL_CONFIG[gameState.currentLevel - 1].theme === "enchanted";
+}
+
+function isAutumnForest() {
+  return LEVEL_CONFIG[gameState.currentLevel - 1].theme === "autumn";
+}
+
+function isIslandAdventure() {
+  return LEVEL_CONFIG[gameState.currentLevel - 1].theme === "island";
+}
+
+function updateLevelTheme() {
+  const viewport = document.querySelector(".game-viewport");
+  if (!viewport) {
+    console.error("Level theme update failed: .game-viewport element not found.");
+    return;
+  }
+  viewport.dataset.theme = isIslandAdventure()
+    ? "island"
+    : isAutumnForest()
+      ? "autumn"
+      : isEnchantedGarden()
+        ? "enchanted"
+        : "conservatory";
+}
+
+function getForestRiverCenterY(x) {
+  const { offsetX, offsetY } = gameState.gridBounds;
+  const { tileSize } = GAME_CONFIG.grid;
+  const baseY = offsetY + 9 * tileSize + tileSize / 2;
+  return baseY + Math.sin((x - offsetX) / 91 + 0.4) * 10 + Math.sin(x / 57) * 3;
+}
+
+function isForestObstacle(col, row) {
+  if (FOREST_OBSTACLE_TILES.has(`${col},${row}`)) {
+    return true;
+  }
+
+  const { offsetX, offsetY } = gameState.gridBounds;
+  const { tileSize } = GAME_CONFIG.grid;
+  const centerX = offsetX + col * tileSize + tileSize / 2;
+  const centerY = offsetY + row * tileSize + tileSize / 2;
+  const onBridge = FOREST_BRIDGES.some((bridgeCol) => {
+    const bridgeX = offsetX + bridgeCol * tileSize + tileSize / 2;
+    return (
+      Math.abs(centerX - bridgeX) <= FOREST_BRIDGE_WIDTH / 2 &&
+      Math.abs(centerY - getForestRiverCenterY(bridgeX)) <= FOREST_BRIDGE_HEIGHT / 2
+    );
+  });
+
+  return (
+    Math.abs(centerY - getForestRiverCenterY(centerX)) <=
+      FOREST_RIVER_HALF_WIDTH &&
+    !onBridge
+  );
+}
+
+function getIslandRiverCenterY(x) {
+  const { offsetX, offsetY } = gameState.gridBounds;
+  const { tileSize } = GAME_CONFIG.grid;
+  const baseY = offsetY + 9 * tileSize + tileSize / 2;
+  return baseY + Math.sin((x - offsetX) / 103 + 0.75) * 9 + Math.sin(x / 63) * 3;
+}
+
+function isIslandObstacle(col, row) {
+  if (col === 15 && row === 6 && !isIslandTempleUnlocked()) {
+    return true;
+  }
+  if (ISLAND_SCENERY_OBSTACLES.has(`${col},${row}`)) {
+    return true;
+  }
+
+  const { offsetX, offsetY } = gameState.gridBounds;
+  const { tileSize } = GAME_CONFIG.grid;
+  const centerX = offsetX + col * tileSize + tileSize / 2;
+  const centerY = offsetY + row * tileSize + tileSize / 2;
+  const onStone = ISLAND_STEPPING_STONES.has(`${col},${row}`);
+  const inPond = ISLAND_PONDS.some((pond) => {
+    const pondX = offsetX + pond.col * tileSize + tileSize / 2;
+    const pondY = offsetY + pond.row * tileSize + tileSize / 2;
+    const distanceX = (centerX - pondX) / (pond.radiusX * tileSize);
+    const distanceY = (centerY - pondY) / (pond.radiusY * tileSize);
+    return distanceX * distanceX + distanceY * distanceY <= 1;
+  });
+  if (inPond && !onStone) {
+    return true;
+  }
+
+  const onBridge = [
+    ...ISLAND_FIXED_BRIDGES,
+    ...gameState.islandAdventure.gates
+      .filter((gate) => gate.activated)
+      .map((gate) => gate.col),
+  ].some((bridgeCol) => {
+    const bridgeX = offsetX + bridgeCol * tileSize + tileSize / 2;
+    return (
+      Math.abs(centerX - bridgeX) <= ISLAND_BRIDGE_WIDTH / 2 &&
+      Math.abs(centerY - getIslandRiverCenterY(bridgeX)) <= ISLAND_BRIDGE_HEIGHT / 2
+    );
+  });
+
+  return (
+    Math.abs(centerY - getIslandRiverCenterY(centerX)) <= ISLAND_RIVER_HALF_WIDTH &&
+    !onBridge
+  );
+}
+
+function isIslandTempleUnlocked() {
+  return (
+    gameState.islandAdventure.crystalsCollected === ISLAND_CRYSTAL_LOCATIONS.length &&
+    gameState.islandAdventure.gates.length === ISLAND_GATE_CONFIG.length &&
+    gameState.islandAdventure.gates.every((gate) => gate.activated)
+  );
+}
+
+function refreshIslandObstacleGrid() {
+  if (!isIslandAdventure()) {
+    return;
+  }
+  for (const row of gameState.gardenGrid) {
+    for (const tile of row) {
+      tile.isObstacle = isIslandObstacle(tile.col, tile.row);
+    }
+  }
+}
 
 /**
  * Deterministic pseudo-random helper so botanical details stay consistent across redraws.
@@ -242,7 +609,7 @@ function createTileDecoration(row, col, tileType) {
   const roll = seededValue(seedBase);
 
   // Leave most tiles open so the grid remains clean and readable
-  if (roll < 0.74) {
+  if (roll < 0.44) {
     return null;
   }
 
@@ -252,7 +619,130 @@ function createTileDecoration(row, col, tileType) {
   const rotation = (seededValue(seedBase + 37) - 0.5) * 0.9;
   const scale = 0.85 + seededValue(seedBase + 43) * 0.32;
 
-  if (tileType === "moss" && subRoll > 0.52) {
+  if (isEnchantedGarden()) {
+    if (subRoll < 0.22) {
+      return {
+        kind: "glowFlower",
+        petals: ["#9af6f0", "#d9a8ff", "#82caff", "#f3a9dc"][
+          Math.floor(seededValue(seedBase + 51) * 4)
+        ],
+        center: "#f6e69b",
+        offsetX,
+        offsetY,
+        rotation,
+        scale,
+      };
+    }
+    if (subRoll < 0.36) {
+      return {
+        kind: "glowMushroom",
+        cap: ["#8b6aff", "#38d5ca", "#ed78ca"][
+          Math.floor(seededValue(seedBase + 53) * 3)
+        ],
+        offsetX,
+        offsetY,
+        rotation: rotation * 0.35,
+        scale,
+      };
+    }
+    if (subRoll < 0.48) {
+      return {
+        kind: "crystal",
+        shade: seededValue(seedBase + 55),
+        offsetX,
+        offsetY,
+        rotation,
+        scale,
+      };
+    }
+    if (subRoll < 0.58) {
+      return {
+        kind: "ancientTree",
+        shade: seededValue(seedBase + 57),
+        offsetX,
+        offsetY,
+        rotation: rotation * 0.2,
+        scale: scale * 1.15,
+      };
+    }
+    if (subRoll < 0.72) {
+      return {
+        kind: "luminousBush",
+        shade: seededValue(seedBase + 59),
+        offsetX,
+        offsetY,
+        rotation: rotation * 0.35,
+        scale,
+      };
+    }
+    if (subRoll < 0.82) {
+      return {
+        kind: "rock",
+        shade: seededValue(seedBase + 63),
+        offsetX,
+        offsetY,
+        rotation: rotation * 0.25,
+        scale,
+      };
+    }
+    return {
+      kind: "starBloom",
+      petals: ["#c2a0ff", "#83e6f4", "#f5a9df"][
+        Math.floor(seededValue(seedBase + 61) * 3)
+      ],
+      center: "#fff1a8",
+      offsetX,
+      offsetY,
+      rotation,
+      scale,
+    };
+  }
+
+  if (subRoll < 0.13) {
+    return {
+      kind: "mushroom",
+      cap: seededValue(seedBase + 47) > 0.5 ? "#c86b55" : "#c99b54",
+      offsetX,
+      offsetY,
+      rotation: rotation * 0.35,
+      scale,
+    };
+  }
+
+  if (subRoll < 0.27) {
+    return {
+      kind: "rock",
+      shade: seededValue(seedBase + 48),
+      offsetX,
+      offsetY,
+      rotation: rotation * 0.25,
+      scale,
+    };
+  }
+
+  if (subRoll < 0.43) {
+    return {
+      kind: "bush",
+      shade: seededValue(seedBase + 49),
+      offsetX,
+      offsetY,
+      rotation: rotation * 0.35,
+      scale,
+    };
+  }
+
+  if (subRoll < 0.52) {
+    return {
+      kind: "tree",
+      shade: seededValue(seedBase + 50),
+      offsetX,
+      offsetY,
+      rotation: rotation * 0.2,
+      scale: scale * 0.9,
+    };
+  }
+
+  if (tileType === "moss" && subRoll > 0.68) {
     const flowerPalette = GAME_CONFIG.palette.flowerColors;
     const flowerChoice =
       flowerPalette[Math.floor(seededValue(seedBase + 51) * flowerPalette.length)];
@@ -336,13 +826,28 @@ function createGardenGrid() {
         variant,
         isCaptured: false,
         capturedAtMs: null,
+        isObstacle:
+          (isEnchantedGarden() &&
+            ENCHANTED_OBSTACLE_TILES.has(`${col},${row}`)) ||
+          (isAutumnForest() && isForestObstacle(col, row)) ||
+          (isIslandAdventure() && isIslandObstacle(col, row)),
         isSafe:
           row === 0 ||
           row === rows - 1 ||
           col === 0 ||
           col === cols - 1 ||
           (col === safeStartCol && row === safeStartRow),
-        decor: createTileDecoration(row, col, tileType),
+        decor:
+          isEnchantedGarden() &&
+          ENCHANTED_OBSTACLE_TILES.has(`${col},${row}`)
+            ? {
+                kind: "rootBarrier",
+                offsetX: 0,
+                offsetY: 0,
+                rotation: seededValue(row * 71 + col * 37),
+                scale: 1,
+              }
+            : createTileDecoration(row, col, tileType),
       });
     }
 
@@ -350,6 +855,236 @@ function createGardenGrid() {
   }
 
   gameState.gardenGrid = grid;
+}
+
+/**
+ * Places the level's touch-collectible blooms and resets their counter.
+ */
+function initializeFlowers() {
+  gameState.flowers = (isAutumnForest() ? [] : FLOWER_LOCATIONS).map((location, index) => ({
+    ...location,
+    id: `${gameState.currentLevel}-${index}`,
+    collected: false,
+    petals: isEnchantedGarden()
+      ? ["#a6f5f2", "#d9a8ff", "#83caff", "#f3a9dc"][index % 4]
+      : GAME_CONFIG.palette.flowerColors[index % GAME_CONFIG.palette.flowerColors.length]
+          .petals,
+    center: isEnchantedGarden() ? "#fff0a8" : "#f2c75b",
+  }));
+  gameState.flowerCollection.collectedCount = 0;
+  gameState.flowerCollection.effects = [];
+  gameState.flowerCollection.notice = null;
+  gameState.flowerCollection.announcementElement =
+    document.getElementById("flowerCollectionMessage");
+  if (!gameState.flowerCollection.announcementElement) {
+    console.error("Flower collection display failed: #flowerCollectionMessage element not found.");
+  } else {
+    gameState.flowerCollection.announcementElement.textContent = "";
+  }
+  updateFlowerCollectionHud();
+}
+
+/**
+ * Synchronizes the collected-flower count in the HUD.
+ * @returns {boolean} Whether the collection counter was updated.
+ */
+function updateFlowerCollectionHud() {
+  const flowerElement = document.getElementById("flowerValue");
+  if (!flowerElement) {
+    console.error("Flower collection HUD update failed: #flowerValue element not found.");
+    return false;
+  }
+
+  flowerElement.textContent =
+    `${gameState.flowerCollection.collectedCount} / ${gameState.flowers.length}`;
+  flowerElement.setAttribute(
+    "aria-label",
+    `${gameState.flowerCollection.collectedCount} of ${gameState.flowers.length} flowers collected`
+  );
+  return true;
+}
+
+/**
+ * Resets the seed, tree, and optional forest-creature state for the active level.
+ */
+function initializeForestAdventure() {
+  const forest = gameState.forestAdventure;
+  forest.seeds = isAutumnForest()
+    ? FOREST_SEED_LOCATIONS.map((seed, index) => ({
+        ...seed,
+        id: `forest-seed-${index}`,
+        collected: false,
+      }))
+    : [];
+  forest.seedsCollected = 0;
+  forest.seedsAvailable = 0;
+  forest.trees = isAutumnForest()
+    ? FOREST_TREES.map((tree) => ({
+        ...tree,
+        restored: false,
+        restoredAtMs: null,
+      }))
+    : [];
+  forest.creatures = isAutumnForest()
+    ? FOREST_CREATURE_ROUTES.map((route, index) => ({
+        route,
+        routeIndex: 0,
+        col: route[0].col,
+        row: route[0].row,
+        visualCol: route[0].col,
+        visualRow: route[0].row,
+        moveElapsedMs: 0,
+        stepDurationMs: 650 + index * 130,
+        phase: index * Math.PI,
+      }))
+    : [];
+  forest.effects = [];
+  forest.prompt = null;
+  forest.notice = null;
+  forest.announcementElement =
+    document.getElementById("forestAnnouncement");
+  if (!forest.announcementElement) {
+    console.error("Forest announcement display failed: #forestAnnouncement element not found.");
+  } else {
+    forest.announcementElement.textContent = "";
+  }
+  updateForestObjectiveHud();
+}
+
+function initializeIslandAdventure() {
+  const island = gameState.islandAdventure;
+  island.crystals = isIslandAdventure()
+    ? ISLAND_CRYSTAL_LOCATIONS.map((crystal, index) => ({
+        ...crystal,
+        id: `water-crystal-${index}`,
+        collected: false,
+      }))
+    : [];
+  island.crystalsCollected = 0;
+  island.gates = isIslandAdventure()
+    ? ISLAND_GATE_CONFIG.map((gate) => ({
+        ...gate,
+        activated: false,
+        rotations: [0, 0, 0],
+      }))
+    : [];
+  island.creatures = isIslandAdventure()
+    ? ISLAND_CREATURE_ROUTES.map((route, index) => ({
+        route,
+        routeIndex: 0,
+        col: route[0].col,
+        row: route[0].row,
+        visualCol: route[0].col,
+        visualRow: route[0].row,
+        moveElapsedMs: 0,
+        stepDurationMs: 780 + index * 150,
+        phase: index * Math.PI,
+      }))
+    : [];
+  island.effects = [];
+  island.notice = null;
+  island.activeGateIndex = null;
+  island.selectedPipeIndex = 0;
+  island.templeRestorationStartedAtMs = null;
+  island.templeRestored = false;
+  island.announcementElement = document.getElementById("forestAnnouncement");
+  if (!island.announcementElement) {
+    console.error("Island announcement display failed: #forestAnnouncement element not found.");
+  } else {
+    island.announcementElement.textContent = "";
+  }
+  if (isIslandAdventure()) {
+    updateIslandAdventureHud();
+  }
+}
+
+function updateIslandAdventureHud() {
+  const crystalValue = document.getElementById("seedValue");
+  const gateValue = document.getElementById("treeValue");
+  const crystalLabel = document.getElementById("seedLabel");
+  const gateLabel = document.getElementById("treeLabel");
+  if (!crystalValue || !gateValue) {
+    console.error("Island objective HUD update failed: crystal or gate counter not found.");
+    return false;
+  }
+
+  const gateCount = gameState.islandAdventure.gates.filter((gate) => gate.activated).length;
+  const crystalText = `${gameState.islandAdventure.crystalsCollected} / ${ISLAND_CRYSTAL_LOCATIONS.length}`;
+  const gateText = `${gateCount} / ${ISLAND_GATE_CONFIG.length}`;
+  if (crystalLabel) {
+    crystalLabel.textContent = "Water crystals:";
+  }
+  if (gateLabel) {
+    gateLabel.textContent = "Water gates:";
+  }
+  crystalValue.textContent = crystalText;
+  crystalValue.setAttribute("aria-label", `${crystalText} water crystals collected`);
+  gateValue.textContent = gateText;
+  gateValue.setAttribute("aria-label", `${gateText} ancient water gates activated`);
+
+  const heading = document.getElementById("territoryProgressLabel");
+  const progressValue = document.getElementById("territoryProgressValue");
+  if (heading) {
+    heading.textContent = "Water kingdom restoration";
+  }
+  if (progressValue) {
+    progressValue.textContent =
+      `${crystalText} crystals · ${gateText} water gates`;
+  }
+  const objectiveCount =
+    gameState.islandAdventure.crystalsCollected + gateCount;
+  updateTerritoryProgressBar(
+    (objectiveCount /
+      (ISLAND_CRYSTAL_LOCATIONS.length + ISLAND_GATE_CONFIG.length)) *
+      100
+  );
+  return true;
+}
+
+/**
+ * Refreshes the Level 3 seed/tree counters and restoration progress bar.
+ * @returns {boolean} Whether both objective counters were updated.
+ */
+function updateForestObjectiveHud() {
+  const seeds = document.getElementById("seedValue");
+  const trees = document.getElementById("treeValue");
+  if (!seeds || !trees) {
+    console.error("Forest objective HUD update failed: seed or tree counter not found.");
+    return false;
+  }
+
+  const seedLabel = document.getElementById("seedLabel");
+  const treeLabel = document.getElementById("treeLabel");
+  if (seedLabel) {
+    seedLabel.textContent = "Magical seeds:";
+  }
+  if (treeLabel) {
+    treeLabel.textContent = "Trees restored:";
+  }
+
+  const seedText = `${gameState.forestAdventure.seedsCollected} / ${FOREST_SEED_LOCATIONS.length}`;
+  const treeCount = gameState.forestAdventure.trees.filter(
+    (tree) => tree.restored
+  ).length;
+  const treeText = `${treeCount} / ${FOREST_TREES.length}`;
+  seeds.textContent = seedText;
+  trees.textContent = treeText;
+  seeds.setAttribute("aria-label", `${seedText} magical seeds collected`);
+  trees.setAttribute("aria-label", `${treeText} ancient trees restored`);
+
+  if (isAutumnForest()) {
+    const heading = document.getElementById("territoryProgressLabel");
+    const progressValue = document.getElementById("territoryProgressValue");
+    if (heading) {
+      heading.textContent = "Forest restoration";
+    }
+    if (progressValue) {
+      progressValue.textContent =
+        `${treeCount} / ${FOREST_TREES.length} trees restored · ${seedText} seeds`;
+    }
+    updateTerritoryProgressBar((treeCount / FOREST_TREES.length) * 100);
+  }
+  return true;
 }
 
 /**
@@ -366,6 +1101,34 @@ function clearCanvas() {
 function drawConservatoryBackdrop() {
   const { ctx, gridBounds } = gameState;
   const { canvasWidth: width, canvasHeight: height, palette } = GAME_CONFIG;
+
+  if (isAutumnForest()) {
+    drawAutumnForestBackdrop();
+    return;
+  }
+
+  if (isIslandAdventure()) {
+    const crystals = gameState.islandAdventure.crystalsCollected;
+    const gates = gameState.islandAdventure.gates.filter((gate) => gate.activated).length;
+    const total = ISLAND_CRYSTAL_LOCATIONS.length + ISLAND_GATE_CONFIG.length;
+    const complete = crystals + gates;
+    territoryProgressFill.style.width = `${(complete / total) * 100}%`;
+    territoryProgress.setAttribute("aria-valuemax", String(total));
+    territoryProgress.setAttribute("aria-valuenow", String(complete));
+    territoryProgress.setAttribute(
+      "aria-valuetext",
+      `${crystals} of ${ISLAND_CRYSTAL_LOCATIONS.length} crystals collected; ${gates} of ${ISLAND_GATE_CONFIG.length} gates activated`
+    );
+    territoryProgressValue.textContent =
+      `${crystals} / ${ISLAND_CRYSTAL_LOCATIONS.length} crystals · ` +
+      `${gates} / ${ISLAND_GATE_CONFIG.length} water gates`;
+    return;
+  }
+
+  if (isEnchantedGarden()) {
+    drawEnchantedBackdrop();
+    return;
+  }
 
   // Deep conservatory floor gradient
   const floorGradient = ctx.createLinearGradient(0, 0, 0, height);
@@ -425,6 +1188,79 @@ function drawConservatoryBackdrop() {
   );
 }
 
+function drawEnchantedBackdrop() {
+  const { ctx, gridBounds } = gameState;
+  const { canvasWidth: width, canvasHeight: height } = GAME_CONFIG;
+  const floor = ctx.createLinearGradient(0, 0, width * 0.8, height);
+  floor.addColorStop(0, "#102238");
+  floor.addColorStop(0.48, "#071923");
+  floor.addColorStop(1, "#100f26");
+  ctx.fillStyle = floor;
+  ctx.fillRect(0, 0, width, height);
+
+  const moonGlow = ctx.createRadialGradient(width * 0.51, 24, 2, width * 0.51, 24, 190);
+  moonGlow.addColorStop(0, "rgba(162, 202, 255, 0.38)");
+  moonGlow.addColorStop(0.28, "rgba(120, 115, 238, 0.16)");
+  moonGlow.addColorStop(1, "rgba(38, 99, 145, 0)");
+  ctx.fillStyle = moonGlow;
+  ctx.fillRect(0, 0, width, height);
+
+  ctx.save();
+  ctx.strokeStyle = "rgba(130, 193, 224, 0.12)";
+  ctx.lineWidth = 1;
+  for (let arch = 0; arch < 5; arch++) {
+    const inset = 24 + arch * 13;
+    ctx.beginPath();
+    ctx.ellipse(width / 2, height * 0.91, width * 0.54 - inset, height * 1.12 - inset, 0, Math.PI, Math.PI * 2);
+    ctx.stroke();
+  }
+  for (let x = 70; x < width; x += 150) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(width / 2 + (x - width / 2) * 0.62, height);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  const floorGlow = ctx.createLinearGradient(0, height * 0.72, 0, height);
+  floorGlow.addColorStop(0, "rgba(75, 159, 146, 0)");
+  floorGlow.addColorStop(1, "rgba(25, 117, 111, 0.18)");
+  ctx.fillStyle = floorGlow;
+  ctx.fillRect(0, height * 0.72, width, height * 0.28);
+
+  const pad = 7;
+  ctx.save();
+  ctx.shadowColor = "rgba(0, 0, 0, 0.72)";
+  ctx.shadowBlur = 22;
+  ctx.fillStyle = "#091821";
+  ctx.fillRect(
+    gridBounds.offsetX - pad,
+    gridBounds.offsetY - pad,
+    gridBounds.width + pad * 2,
+    gridBounds.height + pad * 2
+  );
+  ctx.restore();
+  ctx.strokeStyle = "rgba(143, 226, 218, 0.5)";
+  ctx.lineWidth = 1.5;
+  ctx.shadowColor = "rgba(114, 193, 255, 0.78)";
+  ctx.shadowBlur = 13;
+  ctx.strokeRect(
+    gridBounds.offsetX - pad + 0.5,
+    gridBounds.offsetY - pad + 0.5,
+    gridBounds.width + pad * 2 - 1,
+    gridBounds.height + pad * 2 - 1
+  );
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = "rgba(186, 139, 255, 0.32)";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(
+    gridBounds.offsetX - pad + 4.5,
+    gridBounds.offsetY - pad + 4.5,
+    gridBounds.width + pad * 2 - 9,
+    gridBounds.height + pad * 2 - 9
+  );
+}
+
 /**
  * Returns the base fill color for a given tile's type and shade variant.
  * @param {object} tile
@@ -432,6 +1268,15 @@ function drawConservatoryBackdrop() {
  */
 function getTileBaseColor(tile) {
   const { palette } = GAME_CONFIG;
+  if (isEnchantedGarden()) {
+    const enchantedPalette = {
+      soil: ["#101b2c", "#142238", "#17263a"],
+      grass: ["#102d35", "#12343a", "#153a3c"],
+      moss: ["#174744", "#1a514b", "#205b50"],
+    };
+    const tileColors = enchantedPalette[tile.tileType] || enchantedPalette.grass;
+    return tileColors[tile.variant % tileColors.length];
+  }
   if (tile.tileType === "soil") {
     return palette.soilDark[tile.variant % palette.soilDark.length];
   }
@@ -445,6 +1290,10 @@ function getTileBaseColor(tile) {
  * Draws all individual garden tiles inside the centered grid.
  */
 function drawGardenTiles() {
+  if (isAutumnForest()) {
+    return;
+  }
+
   const { ctx, gardenGrid, gridBounds } = gameState;
   const { tileSize } = GAME_CONFIG.grid;
 
@@ -465,10 +1314,55 @@ function drawGardenTiles() {
       }
 
       // Soft top-edge highlight on each garden bed tile
-      ctx.fillStyle = "rgba(180, 248, 206, 0.035)";
+      ctx.fillStyle = isEnchantedGarden()
+        ? "rgba(182, 206, 255, 0.045)"
+        : "rgba(180, 248, 206, 0.035)";
       ctx.fillRect(x + 1, y + 1, tileSize - 2, 2);
 
-      // Subtle organic soil/grass specks on soil and grass tiles
+      const textureSeed = row * 73 + col * 29;
+      if (tile.tileType === "soil") {
+        ctx.fillStyle = "rgba(6, 16, 10, 0.48)";
+        for (let pebble = 0; pebble < 3; pebble++) {
+          const pebbleSeed = textureSeed + pebble * 13;
+          const pebbleX = x + 5 + seededValue(pebbleSeed + 3) * (tileSize - 10);
+          const pebbleY = y + 5 + seededValue(pebbleSeed + 7) * (tileSize - 10);
+          ctx.beginPath();
+          ctx.ellipse(
+            pebbleX,
+            pebbleY,
+            1 + seededValue(pebbleSeed + 11) * 1.4,
+            0.7 + seededValue(pebbleSeed + 17) * 0.8,
+            seededValue(pebbleSeed + 19),
+            0,
+            Math.PI * 2
+          );
+          ctx.fill();
+        }
+      } else if (seededValue(textureSeed) > 0.18) {
+        const tuftCount = 1 + Math.floor(seededValue(textureSeed + 2) * 3);
+        for (let tuft = 0; tuft < tuftCount; tuft++) {
+          const tuftSeed = textureSeed + tuft * 17;
+          const tuftX = x + 4 + seededValue(tuftSeed + 3) * (tileSize - 8);
+          const tuftY = y + 8 + seededValue(tuftSeed + 7) * (tileSize - 12);
+          ctx.strokeStyle =
+            isEnchantedGarden()
+              ? "rgba(134, 219, 211, 0.31)"
+              : tile.tileType === "moss"
+                ? "rgba(116, 218, 125, 0.3)"
+                : "rgba(129, 224, 139, 0.24)";
+          ctx.lineWidth = 0.8;
+          ctx.beginPath();
+          ctx.moveTo(tuftX - 2.5, tuftY + 2);
+          ctx.quadraticCurveTo(tuftX - 2, tuftY - 1, tuftX - 3.2, tuftY - 3);
+          ctx.moveTo(tuftX, tuftY + 2.5);
+          ctx.lineTo(tuftX, tuftY - 3.5);
+          ctx.moveTo(tuftX + 2.5, tuftY + 2);
+          ctx.quadraticCurveTo(tuftX + 2, tuftY - 1, tuftX + 3.2, tuftY - 3);
+          ctx.stroke();
+        }
+      }
+
+      // Fine organic highlights keep the soil and grass from looking flat.
       const speckSeed = row * 73 + col * 29;
       if (seededValue(speckSeed) > 0.55) {
         const sx = x + 6 + seededValue(speckSeed + 3) * (tileSize - 12);
@@ -483,7 +1377,9 @@ function drawGardenTiles() {
       }
 
       if (tile.isCaptured) {
-        ctx.fillStyle = "rgba(49, 194, 113, 0.24)";
+        ctx.fillStyle = isEnchantedGarden()
+          ? "rgba(93, 171, 224, 0.23)"
+          : "rgba(49, 194, 113, 0.24)";
         ctx.fillRect(x + 1, y + 1, tileSize - 2, tileSize - 2);
 
         if (tile.capturedAtMs !== null) {
@@ -497,11 +1393,17 @@ function drawGardenTiles() {
             const pulse = Math.sin(progress * Math.PI);
             ctx.save();
             ctx.globalAlpha = fade;
-            ctx.shadowColor = "rgba(70, 255, 158, 0.9)";
+            ctx.shadowColor = isEnchantedGarden()
+              ? "rgba(132, 166, 255, 0.96)"
+              : "rgba(70, 255, 158, 0.9)";
             ctx.shadowBlur = 7 + pulse * 15;
-            ctx.fillStyle = `rgba(94, 255, 163, ${0.08 + pulse * 0.26})`;
+            ctx.fillStyle = isEnchantedGarden()
+              ? `rgba(139, 190, 255, ${0.09 + pulse * 0.3})`
+              : `rgba(94, 255, 163, ${0.08 + pulse * 0.26})`;
             ctx.fillRect(x + 3, y + 3, tileSize - 6, tileSize - 6);
-            ctx.strokeStyle = `rgba(164, 255, 198, ${0.45 + pulse * 0.5})`;
+            ctx.strokeStyle = isEnchantedGarden()
+              ? `rgba(211, 190, 255, ${0.48 + pulse * 0.48})`
+              : `rgba(164, 255, 198, ${0.45 + pulse * 0.5})`;
             ctx.lineWidth = 1 + pulse * 1.5;
             ctx.strokeRect(x + 3.5, y + 3.5, tileSize - 7, tileSize - 7);
             ctx.restore();
@@ -509,6 +1411,1402 @@ function drawGardenTiles() {
         }
       }
     }
+  }
+}
+
+/**
+ * Draws a continuous, softly lit forest floor without the garden's square tiles.
+ */
+function drawAutumnForestBackdrop() {
+  const { ctx, gridBounds } = gameState;
+  const { canvasWidth: width, canvasHeight: height } = GAME_CONFIG;
+
+  const ground = ctx.createLinearGradient(0, 0, width * 0.9, height);
+  ground.addColorStop(0, "#654a32");
+  ground.addColorStop(0.42, "#80603b");
+  ground.addColorStop(1, "#3d4930");
+  ctx.fillStyle = ground;
+  ctx.fillRect(0, 0, width, height);
+
+  const canopyLight = ctx.createRadialGradient(
+    width * 0.5,
+    height * 0.1,
+    8,
+    width * 0.5,
+    height * 0.1,
+    width * 0.78
+  );
+  canopyLight.addColorStop(0, "rgba(255, 213, 132, 0.25)");
+  canopyLight.addColorStop(0.55, "rgba(212, 151, 78, 0.09)");
+  canopyLight.addColorStop(1, "rgba(20, 25, 17, 0.26)");
+  ctx.fillStyle = canopyLight;
+  ctx.fillRect(0, 0, width, height);
+
+  const leafColors = [
+    "rgba(226, 151, 68, 0.22)",
+    "rgba(241, 195, 101, 0.18)",
+    "rgba(151, 91, 48, 0.21)",
+    "rgba(121, 127, 65, 0.2)",
+  ];
+  for (let index = 0; index < 230; index++) {
+    const seed = index * 23.7 + 4;
+    const x = gridBounds.offsetX + 8 + seededValue(seed) * (gridBounds.width - 16);
+    const y = gridBounds.offsetY + 8 + seededValue(seed + 11) * (gridBounds.height - 16);
+    const size = 1.4 + seededValue(seed + 17) * 2.5;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(seededValue(seed + 29) * Math.PI);
+    ctx.fillStyle = leafColors[index % leafColors.length];
+    ctx.beginPath();
+    ctx.ellipse(0, 0, size, size * 0.48, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  ctx.save();
+  ctx.strokeStyle = "rgba(255, 216, 145, 0.48)";
+  ctx.shadowColor = "rgba(244, 179, 97, 0.35)";
+  ctx.shadowBlur = 12;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(
+    gridBounds.offsetX - 3,
+    gridBounds.offsetY - 3,
+    gridBounds.width + 6,
+    gridBounds.height + 6
+  );
+  ctx.restore();
+}
+
+/**
+ * Draws the winding stream, three timber bridges, and leaf-strewn forest paths.
+ */
+function drawAutumnForestLandscape() {
+  const { ctx, gridBounds } = gameState;
+  const { tileSize } = GAME_CONFIG.grid;
+  const left = gridBounds.offsetX;
+  const right = left + gridBounds.width;
+  const time = gameState.loop.lastTimestamp * 0.001;
+  const riverY = getForestRiverCenterY;
+
+  ctx.save();
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(left - 8, riverY(left) - FOREST_RIVER_HALF_WIDTH - 4);
+  for (let x = left; x <= right + 8; x += 8) {
+    ctx.lineTo(x, riverY(x) - FOREST_RIVER_HALF_WIDTH - 4);
+  }
+  for (let x = right + 8; x >= left - 8; x -= 8) {
+    ctx.lineTo(x, riverY(x) + FOREST_RIVER_HALF_WIDTH + 4);
+  }
+  ctx.closePath();
+  ctx.fillStyle = "rgba(42, 27, 21, 0.72)";
+  ctx.shadowColor = "rgba(28, 22, 16, 0.5)";
+  ctx.shadowBlur = 12;
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  const traceWater = (offset) => {
+    ctx.beginPath();
+    ctx.moveTo(left - 8, riverY(left) + offset);
+    for (let x = left; x <= right + 8; x += 8) {
+      ctx.lineTo(x, riverY(x) + offset);
+    }
+  };
+  traceWater(-FOREST_RIVER_HALF_WIDTH);
+  for (let x = right + 8; x >= left - 8; x -= 8) {
+    ctx.lineTo(x, riverY(x) + FOREST_RIVER_HALF_WIDTH);
+  }
+  ctx.closePath();
+  const waterCenterY = riverY((left + right) / 2);
+  const water = ctx.createLinearGradient(0, waterCenterY - 24, 0, waterCenterY + 24);
+  water.addColorStop(0, "#796b4d");
+  water.addColorStop(0.28, "#56736a");
+  water.addColorStop(0.55, "#70816d");
+  water.addColorStop(1, "#465e55");
+  ctx.fillStyle = water;
+  ctx.fill();
+
+  ctx.strokeStyle = "rgba(227, 203, 146, 0.53)";
+  ctx.lineWidth = 1.2;
+  traceWater(-17 + Math.sin(time * 1.6) * 1.3);
+  ctx.stroke();
+  ctx.strokeStyle = "rgba(217, 234, 187, 0.36)";
+  ctx.lineWidth = 1;
+  traceWater(9 + Math.cos(time * 1.2) * 1.6);
+  ctx.stroke();
+
+  for (let ripple = 0; ripple < 11; ripple++) {
+    const x = left + 36 + ((ripple * 71 + time * 12) % (gridBounds.width - 72));
+    const y = riverY(x) + Math.sin(time * 1.3 + ripple) * 7;
+    ctx.strokeStyle = `rgba(242, 228, 180, ${0.16 + (Math.sin(time * 2 + ripple) + 1) * 0.09})`;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x - 5, y);
+    ctx.quadraticCurveTo(x, y - 2, x + 5, y);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+
+  const pathSegments = [
+    [
+      [0, 13],
+      [4, 12],
+      [8, 13],
+      [11, 12],
+    ],
+    [
+      [0, 3],
+      [3, 5],
+      [2, 7],
+      [5, 8],
+    ],
+    [
+      [17, 3],
+      [20, 2],
+      [26, 3],
+      [29, 2],
+    ],
+    [
+      [18, 14],
+      [22, 15],
+      [26, 14],
+      [29, 16],
+    ],
+  ];
+  for (const [index, points] of pathSegments.entries()) {
+    ctx.save();
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    points.forEach(([col, row], pointIndex) => {
+      const x = left + col * tileSize + tileSize / 2;
+      const y = gridBounds.offsetY + row * tileSize + tileSize / 2;
+      if (pointIndex === 0) {
+        ctx.moveTo(x, y);
+      } else {
+        ctx.quadraticCurveTo(
+          (x + left + points[pointIndex - 1][0] * tileSize + tileSize / 2) / 2,
+          y + (index % 2 === 0 ? 6 : -6),
+          x,
+          y
+        );
+      }
+    });
+    ctx.strokeStyle = "rgba(48, 37, 26, 0.48)";
+    ctx.lineWidth = index < 2 ? 18 : 14;
+    ctx.stroke();
+    ctx.strokeStyle = index < 2 ? "rgba(187, 151, 103, 0.6)" : "rgba(158, 133, 92, 0.5)";
+    ctx.lineWidth = index < 2 ? 12 : 9;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  for (const bridgeCol of FOREST_BRIDGES) {
+    const x = left + bridgeCol * tileSize + tileSize / 2;
+    const y = riverY(x);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = "rgba(31, 24, 17, 0.58)";
+    ctx.beginPath();
+    ctx.roundRect(
+      -FOREST_BRIDGE_WIDTH / 2,
+      -FOREST_BRIDGE_HEIGHT / 2,
+      FOREST_BRIDGE_WIDTH,
+      FOREST_BRIDGE_HEIGHT,
+      5
+    );
+    ctx.fill();
+    for (let plank = -2; plank <= 2; plank++) {
+      const plankY = plank * 11;
+      ctx.fillStyle = plank % 2 === 0 ? "#9a7148" : "#805b3b";
+      ctx.strokeStyle = "rgba(48, 36, 24, 0.8)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(-12, plankY - 4.5, 24, 9, 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#d7b27c";
+      ctx.beginPath();
+      ctx.arc(-8, plankY, 0.8, 0, Math.PI * 2);
+      ctx.arc(8, plankY, 0.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+
+function drawIslandBackdrop() {
+  const { ctx, gridBounds } = gameState;
+  const { canvasWidth, canvasHeight } = GAME_CONFIG;
+  const ground = ctx.createLinearGradient(0, 0, canvasWidth, canvasHeight);
+  ground.addColorStop(0, "#1c715c");
+  ground.addColorStop(0.42, "#17634f");
+  ground.addColorStop(1, "#0b3e3b");
+  ctx.fillStyle = ground;
+  ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+
+  const sunlight = ctx.createRadialGradient(
+    canvasWidth * 0.48,
+    canvasHeight * 0.32,
+    12,
+    canvasWidth * 0.48,
+    canvasHeight * 0.32,
+    canvasWidth * 0.72
+  );
+  sunlight.addColorStop(0, "rgba(255, 222, 143, 0.3)");
+  sunlight.addColorStop(0.55, "rgba(123, 225, 175, 0.1)");
+  sunlight.addColorStop(1, "rgba(1, 23, 28, 0.34)");
+  ctx.fillStyle = sunlight;
+  ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+
+  for (let index = 0; index < 280; index++) {
+    const seed = index * 19.17 + 3;
+    const x = gridBounds.offsetX + seededValue(seed) * gridBounds.width;
+    const y = gridBounds.offsetY + seededValue(seed + 11) * gridBounds.height;
+    const size = 1 + seededValue(seed + 23) * 2.8;
+    ctx.fillStyle = index % 4 === 0
+      ? "rgba(255, 210, 117, 0.22)"
+      : index % 3 === 0
+        ? "rgba(136, 220, 159, 0.19)"
+        : "rgba(10, 52, 43, 0.18)";
+    ctx.beginPath();
+    ctx.ellipse(x, y, size * 1.7, size * 0.7, seededValue(seed + 31), 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.save();
+  ctx.strokeStyle = "rgba(248, 214, 137, 0.62)";
+  ctx.lineWidth = 9;
+  ctx.strokeRect(
+    gridBounds.offsetX + 4,
+    gridBounds.offsetY + 4,
+    gridBounds.width - 8,
+    gridBounds.height - 8
+  );
+  ctx.strokeStyle = "rgba(251, 240, 199, 0.16)";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(
+    gridBounds.offsetX + 10,
+    gridBounds.offsetY + 10,
+    gridBounds.width - 20,
+    gridBounds.height - 20
+  );
+  ctx.restore();
+}
+
+function drawIslandLandscape() {
+  const { ctx, gridBounds } = gameState;
+  const { tileSize } = GAME_CONFIG.grid;
+  const left = gridBounds.offsetX;
+  const right = left + gridBounds.width;
+  const time = gameState.loop.lastTimestamp * 0.001;
+
+  ctx.save();
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(left - 8, getIslandRiverCenterY(left) - ISLAND_RIVER_HALF_WIDTH - 7);
+  for (let x = left; x <= right + 8; x += 8) {
+    ctx.lineTo(x, getIslandRiverCenterY(x) - ISLAND_RIVER_HALF_WIDTH - 7);
+  }
+  for (let x = right + 8; x >= left - 8; x -= 8) {
+    ctx.lineTo(x, getIslandRiverCenterY(x) + ISLAND_RIVER_HALF_WIDTH + 7);
+  }
+  ctx.closePath();
+  ctx.fillStyle = "rgba(14, 50, 42, 0.78)";
+  ctx.shadowColor = "rgba(0, 24, 30, 0.64)";
+  ctx.shadowBlur = 12;
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  ctx.beginPath();
+  ctx.moveTo(left - 8, getIslandRiverCenterY(left) - ISLAND_RIVER_HALF_WIDTH);
+  for (let x = left; x <= right + 8; x += 8) {
+    ctx.lineTo(x, getIslandRiverCenterY(x) - ISLAND_RIVER_HALF_WIDTH);
+  }
+  for (let x = right + 8; x >= left - 8; x -= 8) {
+    ctx.lineTo(x, getIslandRiverCenterY(x) + ISLAND_RIVER_HALF_WIDTH);
+  }
+  ctx.closePath();
+  const water = ctx.createLinearGradient(0, gridBounds.offsetY + 220, 0, gridBounds.offsetY + 330);
+  water.addColorStop(0, "#3ab9aa");
+  water.addColorStop(0.38, "#25a9a9");
+  water.addColorStop(0.72, "#178c9c");
+  water.addColorStop(1, "#116c7d");
+  ctx.fillStyle = water;
+  ctx.fill();
+
+  for (let ripple = 0; ripple < 18; ripple++) {
+    const x = left + 24 + ((ripple * 43 + time * 18) % (gridBounds.width - 48));
+    const y = getIslandRiverCenterY(x) + Math.sin(time * 1.3 + ripple) * 10;
+    ctx.globalAlpha = 0.24 + (Math.sin(time * 1.9 + ripple) + 1) * 0.12;
+    ctx.strokeStyle = ripple % 3 === 0 ? "#fff2bc" : "#b7f7e8";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(x - 7, y);
+    ctx.quadraticCurveTo(x, y - 3, x + 8, y - 1);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+
+  for (const pond of ISLAND_PONDS) {
+    const x = left + pond.col * tileSize + tileSize / 2;
+    const y = gridBounds.offsetY + pond.row * tileSize + tileSize / 2;
+    const radiusX = pond.radiusX * tileSize;
+    const radiusY = pond.radiusY * tileSize;
+    ctx.save();
+    ctx.fillStyle = "rgba(7, 42, 37, 0.42)";
+    ctx.beginPath();
+    ctx.ellipse(x, y + 4, radiusX + 3, radiusY + 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    const pondWater = ctx.createLinearGradient(x, y - radiusY, x, y + radiusY);
+    pondWater.addColorStop(0, "#69e0c3");
+    pondWater.addColorStop(0.48, "#24abb2");
+    pondWater.addColorStop(1, "#147c8b");
+    ctx.fillStyle = pondWater;
+    ctx.beginPath();
+    ctx.ellipse(x, y, radiusX, radiusY, 0, 0, Math.PI * 2);
+    ctx.fill();
+    for (let ripple = 0; ripple < 3; ripple++) {
+      ctx.globalAlpha = 0.35 + Math.sin(time * 2 + ripple) * 0.12;
+      ctx.strokeStyle = "#d1fff0";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.ellipse(
+        x + Math.sin(time + ripple) * 4,
+        y + Math.cos(time * 1.2 + ripple) * 2,
+        7 + ripple * 4,
+        2 + ripple,
+        0,
+        0,
+        Math.PI * 2
+      );
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+
+    for (const stoneCol of pond.stones) {
+      const stoneX = left + stoneCol * tileSize + tileSize / 2;
+      ctx.fillStyle = "rgba(21, 47, 42, 0.48)";
+      ctx.beginPath();
+      ctx.ellipse(stoneX, y + 3, 10, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#c8b787";
+      ctx.strokeStyle = "rgba(255, 236, 186, 0.58)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.ellipse(stoneX, y, 8, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+
+  const bridgeCols = [
+    ...ISLAND_FIXED_BRIDGES,
+    ...gameState.islandAdventure.gates
+      .filter((gate) => gate.activated)
+      .map((gate) => gate.col),
+  ];
+  for (const bridgeCol of bridgeCols) {
+    const x = left + bridgeCol * tileSize + tileSize / 2;
+    const y = getIslandRiverCenterY(x);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = "rgba(10, 43, 39, 0.56)";
+    ctx.beginPath();
+    ctx.roundRect(
+      -ISLAND_BRIDGE_WIDTH / 2,
+      -ISLAND_BRIDGE_HEIGHT / 2,
+      ISLAND_BRIDGE_WIDTH,
+      ISLAND_BRIDGE_HEIGHT,
+      6
+    );
+    ctx.fill();
+    for (let plank = -2; plank <= 2; plank++) {
+      const plankY = plank * 11;
+      ctx.fillStyle = plank % 2 === 0 ? "#bd8d56" : "#947048";
+      ctx.strokeStyle = "rgba(61, 43, 27, 0.82)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(-12, plankY - 4.5, 24, 9, 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#f4d293";
+      ctx.beginPath();
+      ctx.arc(-8, plankY, 1, 0, Math.PI * 2);
+      ctx.arc(8, plankY, 1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+
+function drawIslandPalm(palm, index) {
+  const { ctx, gridBounds } = gameState;
+  const { tileSize } = GAME_CONFIG.grid;
+  const x = gridBounds.offsetX + palm.col * tileSize + tileSize / 2;
+  const y = gridBounds.offsetY + palm.row * tileSize + tileSize / 2;
+  const sway = Math.sin(gameState.loop.lastTimestamp * 0.0012 + index) * 2.4;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = "rgba(3, 31, 26, 0.42)";
+  ctx.beginPath();
+  ctx.ellipse(2, 8, 18, 7, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "#8c5c37";
+  ctx.lineWidth = 6;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(0, 8);
+  ctx.quadraticCurveTo(3, -5, sway, -19);
+  ctx.stroke();
+  ctx.strokeStyle = "#d5a261";
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(2, 0);
+  ctx.lineTo(sway, -19);
+  ctx.stroke();
+
+  for (let frond = 0; frond < 7; frond++) {
+    const angle = -Math.PI * 0.92 + (Math.PI * 1.84 * frond) / 6;
+    const endX = Math.cos(angle) * 21 + sway;
+    const endY = -19 + Math.sin(angle) * 15;
+    ctx.strokeStyle = frond % 2 === 0 ? palm.frond : "#368c67";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(sway, -19);
+    ctx.quadraticCurveTo(endX * 0.45, endY - 3, endX, endY);
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(222, 240, 164, 0.55)";
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.moveTo(sway, -19);
+    ctx.lineTo(endX, endY);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawIslandRuins() {
+  const { ctx, gridBounds } = gameState;
+  const { tileSize } = GAME_CONFIG.grid;
+  for (const [index, ruin] of ISLAND_RUINS.entries()) {
+    const x = gridBounds.offsetX + ruin.col * tileSize + tileSize / 2;
+    const y = gridBounds.offsetY + ruin.row * tileSize + tileSize / 2;
+    ctx.save();
+    ctx.fillStyle = "rgba(5, 37, 34, 0.42)";
+    ctx.beginPath();
+    ctx.ellipse(x, y + 7, 15, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = index % 2 === 0 ? "#9b906e" : "#877f64";
+    ctx.strokeStyle = "rgba(230, 215, 164, 0.68)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x - 12, y + 5);
+    ctx.lineTo(x - 10, y - 7);
+    ctx.lineTo(x - 5, y - 11);
+    ctx.lineTo(x - 1, y - 7);
+    ctx.lineTo(x + 4, y - 10);
+    ctx.lineTo(x + 11, y - 5);
+    ctx.lineTo(x + 12, y + 5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(65, 77, 61, 0.72)";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(x - 4, y - 6);
+    ctx.lineTo(x - 2, y + 3);
+    ctx.moveTo(x + 5, y - 3);
+    ctx.lineTo(x + 7, y + 4);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function drawIslandFlowerPatches() {
+  const { ctx, gridBounds } = gameState;
+  const { tileSize } = GAME_CONFIG.grid;
+  const patches = [
+    { col: 5, row: 3 },
+    { col: 11, row: 3 },
+    { col: 18, row: 3 },
+    { col: 25, row: 5 },
+    { col: 11, row: 12 },
+    { col: 17, row: 14 },
+    { col: 2, row: 10 },
+    { col: 28, row: 11 },
+  ];
+  const petalColors = ["#ff8e88", "#ffd877", "#d9a5f2", "#fff1bd"];
+  for (const [patchIndex, patch] of patches.entries()) {
+    const x = gridBounds.offsetX + patch.col * tileSize + tileSize / 2;
+    const y = gridBounds.offsetY + patch.row * tileSize + tileSize / 2;
+    const sway = Math.sin(gameState.loop.lastTimestamp * 0.0014 + patchIndex) * 1.1;
+    for (let bloom = 0; bloom < 3; bloom++) {
+      const bloomX = x + (bloom - 1) * 7;
+      const bloomY = y + Math.sin(bloom * 2 + patchIndex) * 3 + sway;
+      ctx.save();
+      ctx.strokeStyle = "#84b974";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(bloomX, bloomY + 2);
+      ctx.lineTo(bloomX, bloomY + 9);
+      ctx.stroke();
+      ctx.fillStyle = petalColors[(patchIndex + bloom) % petalColors.length];
+      ctx.shadowColor = ctx.fillStyle;
+      ctx.shadowBlur = 4;
+      for (let petal = 0; petal < 5; petal++) {
+        const angle = (Math.PI * 2 * petal) / 5;
+        ctx.beginPath();
+        ctx.arc(
+          bloomX + Math.cos(angle) * 2.4,
+          bloomY + Math.sin(angle) * 2.4,
+          1.8,
+          0,
+          Math.PI * 2
+        );
+        ctx.fill();
+      }
+      ctx.fillStyle = "#f5d774";
+      ctx.beginPath();
+      ctx.arc(bloomX, bloomY, 1.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+}
+
+function drawIslandWorldObjects() {
+  for (const [index, palm] of ISLAND_PALMS.entries()) {
+    drawIslandPalm(palm, index);
+  }
+  drawIslandRuins();
+  drawIslandFlowerPatches();
+  drawIslandTemple();
+  drawIslandGates();
+  drawIslandCrystals();
+  drawIslandCreatures();
+}
+
+function drawIslandTemple() {
+  const { ctx, gridBounds, islandAdventure } = gameState;
+  const { tileSize } = GAME_CONFIG.grid;
+  const x = gridBounds.offsetX + 15.5 * tileSize;
+  const y = gridBounds.offsetY + 5.2 * tileSize;
+  const restoring = islandAdventure.templeRestorationStartedAtMs !== null;
+  const restoreProgress = restoring
+    ? Math.min(
+        1,
+        Math.max(0, (gameState.loop.lastTimestamp - islandAdventure.templeRestorationStartedAtMs) / 1800)
+      )
+    : islandAdventure.templeRestored
+      ? 1
+      : 0;
+  const glow = Math.sin(gameState.loop.lastTimestamp * 0.003) * 0.5 + 0.5;
+
+  ctx.save();
+  ctx.fillStyle = "rgba(2, 35, 32, 0.48)";
+  ctx.beginPath();
+  ctx.ellipse(x, y + 16, 85, 23, 0, 0, Math.PI * 2);
+  ctx.fill();
+  if (restoreProgress > 0) {
+    ctx.shadowColor = "#ffe58d";
+    ctx.shadowBlur = 16 + glow * 22;
+    ctx.fillStyle = `rgba(255, 214, 113, ${0.1 + restoreProgress * 0.2})`;
+    ctx.beginPath();
+    ctx.ellipse(x, y - 9, 73, 66, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.fillStyle = "#817457";
+  ctx.strokeStyle = "rgba(232, 214, 164, 0.62)";
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(x - 65, y - 8);
+  ctx.lineTo(x - 58, y - 53);
+  ctx.lineTo(x - 44, y - 62);
+  ctx.lineTo(x - 44, y - 48);
+  ctx.lineTo(x - 26, y - 68);
+  ctx.lineTo(x, y - 78);
+  ctx.lineTo(x + 26, y - 68);
+  ctx.lineTo(x + 44, y - 48);
+  ctx.lineTo(x + 44, y - 62);
+  ctx.lineTo(x + 58, y - 53);
+  ctx.lineTo(x + 65, y - 8);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#b69a62";
+  ctx.fillRect(x - 55, y - 11, 110, 11);
+
+  for (const pillarX of [-43, -22, 22, 43]) {
+    ctx.fillStyle = "#b7a16d";
+    ctx.fillRect(x + pillarX - 5, y - 44, 10, 34);
+    ctx.fillStyle = "#d8c28a";
+    ctx.fillRect(x + pillarX - 7, y - 47, 14, 4);
+    ctx.strokeStyle = "rgba(67, 63, 43, 0.72)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x + pillarX, y - 40);
+    ctx.lineTo(x + pillarX, y - 14);
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = islandAdventure.templeRestored ? "#ffd873" : "#164d49";
+  ctx.shadowColor = islandAdventure.templeRestored ? "#fff0a3" : "#5fe1d0";
+  ctx.shadowBlur = islandAdventure.templeRestored ? 18 : 6 + glow * 5;
+  ctx.beginPath();
+  ctx.arc(x, y - 30, 12 + restoreProgress * 5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = "rgba(244, 224, 161, 0.72)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(x, y - 30, 19, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawIslandCrystals() {
+  const { ctx, gridBounds, islandAdventure } = gameState;
+  const { tileSize } = GAME_CONFIG.grid;
+  const time = gameState.loop.lastTimestamp * 0.001;
+  for (const [index, crystal] of islandAdventure.crystals.entries()) {
+    if (crystal.collected) {
+      continue;
+    }
+    const x = gridBounds.offsetX + crystal.col * tileSize + tileSize / 2;
+    const y =
+      gridBounds.offsetY +
+      crystal.row * tileSize +
+      tileSize / 2 +
+      Math.sin(time * 2.1 + index) * 2;
+    ctx.save();
+    ctx.fillStyle = "rgba(3, 30, 31, 0.4)";
+    ctx.beginPath();
+    ctx.ellipse(x, y + 9, 10, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowColor = crystal.color;
+    ctx.shadowBlur = 10 + Math.sin(time * 3 + index) * 3;
+    ctx.fillStyle = crystal.color;
+    ctx.strokeStyle = "rgba(255, 255, 230, 0.92)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x, y - 11);
+    ctx.lineTo(x + 7, y - 2);
+    ctx.lineTo(x + 4, y + 9);
+    ctx.lineTo(x, y + 13);
+    ctx.lineTo(x - 4, y + 9);
+    ctx.lineTo(x - 7, y - 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "rgba(255, 255, 255, 0.68)";
+    ctx.beginPath();
+    ctx.moveTo(x, y - 8);
+    ctx.lineTo(x + 2, y + 1);
+    ctx.lineTo(x, y + 7);
+    ctx.lineTo(x - 2, y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+function drawIslandGates() {
+  const { ctx, gridBounds, islandAdventure } = gameState;
+  const { tileSize } = GAME_CONFIG.grid;
+  const time = gameState.loop.lastTimestamp * 0.001;
+  for (const [index, gate] of islandAdventure.gates.entries()) {
+    const x = gridBounds.offsetX + gate.col * tileSize + tileSize / 2;
+    const y = getIslandRiverCenterY(x);
+    const consoleX =
+      gridBounds.offsetX + gate.consoleCol * tileSize + tileSize / 2;
+    const consoleY =
+      gridBounds.offsetY + gate.consoleRow * tileSize + tileSize / 2;
+
+    ctx.save();
+    ctx.strokeStyle = gate.activated ? "#f8dc82" : "#9c8760";
+    ctx.shadowColor = gate.activated ? "#f5d878" : "rgba(34, 218, 198, 0.34)";
+    ctx.shadowBlur = gate.activated ? 11 : 4;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(x - 12, y + 22);
+    ctx.lineTo(x - 12, y - 15);
+    ctx.quadraticCurveTo(x - 12, y - 34, x, y - 34);
+    ctx.quadraticCurveTo(x + 12, y - 34, x + 12, y - 15);
+    ctx.lineTo(x + 12, y + 22);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = gate.activated ? "#ffe28a" : "#8a594e";
+    ctx.beginPath();
+    ctx.arc(x, y - 17, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "rgba(8, 42, 43, 0.86)";
+    ctx.strokeStyle = gate.activated
+      ? "rgba(255, 224, 139, 0.88)"
+      : "rgba(112, 220, 205, 0.62)";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.roundRect(consoleX - 15, consoleY - 10, 30, 20, 5);
+    ctx.fill();
+    ctx.stroke();
+    for (let pipeIndex = 0; pipeIndex < 3; pipeIndex++) {
+      const isConnected = gate.rotations[pipeIndex] % 2 === 1;
+      ctx.strokeStyle = gate.activated || isConnected ? "#75f0d7" : "#a59165";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      if (isConnected) {
+        ctx.moveTo(consoleX - 10 + pipeIndex * 10, consoleY);
+        ctx.lineTo(consoleX - 4 + pipeIndex * 10, consoleY);
+      } else {
+        ctx.moveTo(consoleX - 7 + pipeIndex * 10, consoleY - 4);
+        ctx.lineTo(consoleX - 7 + pipeIndex * 10, consoleY + 4);
+      }
+      ctx.stroke();
+    }
+    ctx.fillStyle = gate.activated ? "#ffe5a0" : "#e4d3a6";
+    ctx.font = "700 9px Georgia, serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "bottom";
+    ctx.fillText(gate.activated ? "FLOWING" : `GATE ${index + 1}`, consoleX, consoleY - 12);
+    if (!gate.activated) {
+      ctx.globalAlpha = 0.45 + (Math.sin(time * 2 + index) + 1) * 0.18;
+      ctx.fillStyle = "#bff7e7";
+      ctx.beginPath();
+      ctx.arc(consoleX + 11, consoleY - 8, 1.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+
+function drawIslandCreatures() {
+  const { ctx, gridBounds, islandAdventure } = gameState;
+  const { tileSize } = GAME_CONFIG.grid;
+  for (const [index, creature] of islandAdventure.creatures.entries()) {
+    const x = gridBounds.offsetX + creature.visualCol * tileSize + tileSize / 2;
+    const y =
+      gridBounds.offsetY +
+      creature.visualRow * tileSize +
+      tileSize / 2 +
+      Math.sin(creature.phase) * 1.4;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = "rgba(0, 29, 34, 0.42)";
+    ctx.beginPath();
+    ctx.ellipse(0, 6, 9, 3.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = index === 0 ? "#3bd3c4" : "#f08c76";
+    ctx.strokeStyle = "rgba(233, 255, 225, 0.84)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 7.8, 5.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = index === 0 ? "#b3fff0" : "#ffd0a2";
+    ctx.beginPath();
+    ctx.arc(5, -2, 3.5, 0, Math.PI * 2);
+    ctx.arc(-5, -2, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#103d42";
+    ctx.beginPath();
+    ctx.arc(6, -2, 0.8, 0, Math.PI * 2);
+    ctx.arc(-6, -2, 0.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+function drawIslandPipePuzzle() {
+  const { ctx, islandAdventure } = gameState;
+  if (islandAdventure.activeGateIndex === null) {
+    return;
+  }
+  const gate = islandAdventure.gates[islandAdventure.activeGateIndex];
+  if (!gate) {
+    return;
+  }
+
+  const centerX = GAME_CONFIG.canvasWidth / 2;
+  const centerY = GAME_CONFIG.canvasHeight / 2;
+  ctx.save();
+  ctx.fillStyle = "rgba(2, 21, 25, 0.84)";
+  ctx.fillRect(0, 0, GAME_CONFIG.canvasWidth, GAME_CONFIG.canvasHeight);
+  ctx.fillStyle = "rgba(14, 70, 67, 0.96)";
+  ctx.strokeStyle = "rgba(255, 219, 132, 0.86)";
+  ctx.lineWidth = 2;
+  ctx.shadowColor = "rgba(76, 230, 205, 0.44)";
+  ctx.shadowBlur = 22;
+  ctx.beginPath();
+  ctx.roundRect(centerX - 222, centerY - 116, 444, 232, 20);
+  ctx.fill();
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = "#fff0b2";
+  ctx.font = "700 23px Georgia, serif";
+  ctx.fillText(gate.name.toUpperCase(), centerX, centerY - 78);
+  ctx.fillStyle = "#c6f5e8";
+  ctx.font = "15px Georgia, serif";
+  ctx.fillText("Rotate every pipe horizontally to carry water to the gate", centerX, centerY - 48);
+
+  const pipeY = centerY + 2;
+  const pipeXs = [centerX - 102, centerX, centerX + 102];
+  ctx.strokeStyle = "#64ead4";
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(centerX - 174, pipeY);
+  ctx.lineTo(centerX - 144, pipeY);
+  ctx.stroke();
+  ctx.fillStyle = "#9cf5db";
+  ctx.font = "700 11px Georgia, serif";
+  ctx.fillText("SOURCE", centerX - 161, pipeY - 24);
+  ctx.fillStyle = "#f3d37e";
+  ctx.fillText("GATE", centerX + 171, pipeY - 24);
+
+  for (let index = 0; index < gate.rotations.length; index++) {
+    const x = pipeXs[index];
+    const horizontal = gate.rotations[index] % 2 === 1;
+    const connected = gate.rotations
+      .slice(0, index + 1)
+      .every((rotation) => rotation % 2 === 1);
+    ctx.fillStyle = index === islandAdventure.selectedPipeIndex
+      ? "rgba(255, 221, 130, 0.17)"
+      : "rgba(1, 28, 32, 0.78)";
+    ctx.strokeStyle = index === islandAdventure.selectedPipeIndex
+      ? "#ffe18a"
+      : "rgba(180, 236, 218, 0.62)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(x - 35, pipeY - 33, 70, 66, 10);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = connected ? "#68f0d8" : "#8c9f8c";
+    ctx.lineWidth = 8;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    if (horizontal) {
+      ctx.moveTo(x - 22, pipeY);
+      ctx.lineTo(x + 22, pipeY);
+    } else {
+      ctx.moveTo(x, pipeY - 22);
+      ctx.lineTo(x, pipeY + 22);
+    }
+    ctx.stroke();
+    ctx.fillStyle = "#fff0b2";
+    ctx.font = "700 11px Georgia, serif";
+    ctx.fillText(`PIPE ${index + 1}`, x, pipeY + 49);
+  }
+
+  ctx.strokeStyle = gate.rotations.every((rotation) => rotation % 2 === 1)
+    ? "#68f0d8"
+    : "rgba(117, 160, 145, 0.5)";
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(centerX + 144, pipeY);
+  ctx.lineTo(centerX + 174, pipeY);
+  ctx.stroke();
+  ctx.fillStyle = "#d9eee1";
+  ctx.font = "14px Georgia, serif";
+  ctx.fillText("← / → select pipe     ↑ / ↓ or E rotate     ESC close", centerX, centerY + 87);
+  ctx.restore();
+}
+
+function drawIslandAtmosphere() {
+  const { ctx, gridBounds, islandAdventure } = gameState;
+  const time = gameState.loop.lastTimestamp * 0.001;
+  for (let index = 0; index < 26; index++) {
+    const seed = index * 31.7 + 5;
+    const phase = time * (0.25 + seededValue(seed) * 0.2) + seededValue(seed + 13) * Math.PI * 2;
+    const x =
+      gridBounds.offsetX +
+      seededValue(seed + 23) * gridBounds.width +
+      Math.sin(phase) * 8;
+    const y =
+      gridBounds.offsetY +
+      seededValue(seed + 37) * gridBounds.height +
+      Math.cos(phase * 0.8) * 5;
+    ctx.save();
+    ctx.globalAlpha = 0.3 + (Math.sin(time * 2.5 + seed) + 1) * 0.23;
+    ctx.fillStyle = index % 3 === 0 ? "#fff0a3" : "#8df5dc";
+    ctx.shadowColor = ctx.fillStyle;
+    ctx.shadowBlur = 8;
+    ctx.beginPath();
+    ctx.arc(x, y, 1.2 + seededValue(seed + 41) * 1.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  for (const effect of islandAdventure.effects) {
+    const progress = Math.min(1, (gameState.loop.lastTimestamp - effect.startedAtMs) / effect.durationMs);
+    const fade = 1 - progress;
+    ctx.save();
+    ctx.globalAlpha = fade;
+    ctx.fillStyle = effect.color;
+    ctx.shadowColor = effect.color;
+    ctx.shadowBlur = 10;
+    ctx.beginPath();
+    ctx.arc(
+      effect.x + effect.vx * progress,
+      effect.y + effect.vy * progress + 12 * progress * progress,
+      1.7 + fade * 2,
+      0,
+      Math.PI * 2
+    );
+    ctx.fill();
+    ctx.restore();
+  }
+
+  if (islandAdventure.notice) {
+    const age = gameState.loop.lastTimestamp - islandAdventure.notice.startedAtMs;
+    const progress = Math.min(1, age / 1300);
+    ctx.save();
+    ctx.globalAlpha = 1 - progress;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = "700 17px Georgia, serif";
+    ctx.fillStyle = "#fff0b2";
+    ctx.shadowColor = "#32e3cf";
+    ctx.shadowBlur = 12;
+    ctx.fillText(
+      islandAdventure.notice.text,
+      islandAdventure.notice.x,
+      islandAdventure.notice.y - 20 - progress * 18
+    );
+    ctx.restore();
+  }
+}
+
+/**
+ * Draws inset ponds and worn stone walks beneath the readable grid lines.
+ */
+function drawGardenLandscape() {
+  if (isAutumnForest()) {
+    drawAutumnForestLandscape();
+    return;
+  }
+
+  if (isEnchantedGarden()) {
+    drawEnchantedGardenLandscape();
+    return;
+  }
+
+  const { ctx, gridBounds } = gameState;
+  const { tileSize } = GAME_CONFIG.grid;
+  const center = (col, row) => ({
+    x: gridBounds.offsetX + col * tileSize + tileSize / 2,
+    y: gridBounds.offsetY + row * tileSize + tileSize / 2,
+  });
+
+  const ponds = [
+    { ...center(4, 3), rx: 34, ry: 23, phase: 0.2 },
+    { ...center(25, 13), rx: 36, ry: 22, phase: 2.4 },
+  ];
+  for (const pond of ponds) {
+    ctx.save();
+    ctx.translate(pond.x, pond.y);
+    ctx.rotate(-0.12);
+    ctx.fillStyle = "rgba(2, 12, 8, 0.58)";
+    ctx.shadowColor = "rgba(0, 0, 0, 0.72)";
+    ctx.shadowBlur = 10;
+    ctx.beginPath();
+    ctx.ellipse(0, 3, pond.rx + 4, pond.ry + 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    ctx.fillStyle = "#596f48";
+    ctx.beginPath();
+    ctx.ellipse(0, 0, pond.rx + 3, pond.ry + 2, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const water = ctx.createLinearGradient(-pond.rx, -pond.ry, pond.rx, pond.ry);
+    water.addColorStop(0, "#184e42");
+    water.addColorStop(0.45, "#247d68");
+    water.addColorStop(1, "#123a38");
+    ctx.fillStyle = water;
+    ctx.beginPath();
+    ctx.ellipse(0, -1, pond.rx, pond.ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = "rgba(171, 235, 182, 0.48)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.ellipse(0, -1, pond.rx - 2, pond.ry - 2, 0, Math.PI * 1.08, Math.PI * 1.84);
+    ctx.stroke();
+
+    const shimmer = Math.sin(gameState.loop.lastTimestamp * 0.002 + pond.phase);
+    ctx.strokeStyle = `rgba(199, 244, 194, ${0.22 + (shimmer + 1) * 0.08})`;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(-pond.rx * 0.42, -4 + shimmer);
+    ctx.quadraticCurveTo(-pond.rx * 0.12, -8 + shimmer, pond.rx * 0.12, -5 + shimmer);
+    ctx.moveTo(pond.rx * 0.22, 6 - shimmer);
+    ctx.quadraticCurveTo(pond.rx * 0.42, 3 - shimmer, pond.rx * 0.62, 5 - shimmer);
+    ctx.stroke();
+
+    ctx.fillStyle = "rgba(129, 201, 111, 0.86)";
+    ctx.beginPath();
+    ctx.ellipse(-pond.rx * 0.42, 4, 7, 3.1, -0.3, 0, Math.PI * 2);
+    ctx.ellipse(pond.rx * 0.4, -8, 5.5, 2.6, 0.35, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(220, 247, 176, 0.68)";
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.moveTo(-pond.rx * 0.48, 4);
+    ctx.lineTo(-pond.rx * 0.36, 4);
+    ctx.moveTo(pond.rx * 0.34, -8);
+    ctx.lineTo(pond.rx * 0.46, -8);
+    ctx.stroke();
+    ctx.restore();
+
+    for (let stone = 0; stone < 10; stone++) {
+      const angle = (stone / 10) * Math.PI * 2;
+      const wobble = seededValue(stone + pond.phase * 30) * 4 - 2;
+      const stoneX = pond.x + Math.cos(angle) * (pond.rx + wobble);
+      const stoneY = pond.y + Math.sin(angle) * (pond.ry + wobble);
+      ctx.fillStyle = stone % 2 === 0 ? "#8c956d" : "#6f7d5d";
+      ctx.beginPath();
+      ctx.ellipse(stoneX, stoneY, 3.1, 2.2, angle, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(218, 218, 164, 0.38)";
+      ctx.lineWidth = 0.55;
+      ctx.stroke();
+    }
+  }
+
+  const mainWalk = [
+    center(0, 9),
+    center(4, 9),
+    center(7, 10),
+    center(9, 12),
+    center(13, 12),
+  ];
+  const sideWalk = [center(29, 5), center(26, 6), center(24, 8), center(23, 10)];
+  for (const [index, points] of [mainWalk, sideWalk].entries()) {
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(points[0].x, points[0].y);
+    for (let point = 1; point < points.length; point++) {
+      ctx.lineTo(points[point].x, points[point].y);
+    }
+    ctx.strokeStyle = "rgba(1, 9, 5, 0.52)";
+    ctx.lineWidth = index === 0 ? 20 : 17;
+    ctx.shadowColor = "rgba(0, 0, 0, 0.55)";
+    ctx.shadowBlur = 6;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = index === 0 ? "#65704e" : "#606c4d";
+    ctx.lineWidth = index === 0 ? 16 : 13;
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(198, 185, 133, 0.36)";
+    ctx.lineWidth = 1;
+    ctx.setLineDash([2, 4]);
+    ctx.stroke();
+    ctx.restore();
+
+    const steps = index === 0 ? 17 : 10;
+    for (let step = 0; step < steps; step++) {
+      const pointIndex = Math.min(points.length - 2, Math.floor((step / steps) * (points.length - 1)));
+      const segmentProgress = (step / steps) * (points.length - 1) - pointIndex;
+      const start = points[pointIndex];
+      const end = points[pointIndex + 1];
+      const stoneX = start.x + (end.x - start.x) * segmentProgress;
+      const stoneY = start.y + (end.y - start.y) * segmentProgress;
+      const stoneSeed = step + index * 29;
+      ctx.fillStyle = step % 2 === 0 ? "rgba(177, 166, 119, 0.78)" : "rgba(130, 137, 100, 0.82)";
+      ctx.beginPath();
+      ctx.ellipse(
+        stoneX + seededValue(stoneSeed + 1) * 3 - 1.5,
+        stoneY + seededValue(stoneSeed + 4) * 3 - 1.5,
+        3.4 + seededValue(stoneSeed + 7) * 1.5,
+        2.1 + seededValue(stoneSeed + 11),
+        seededValue(stoneSeed + 13) * 0.6,
+        0,
+        Math.PI * 2
+      );
+      ctx.fill();
+    }
+  }
+}
+
+function drawEnchantedGardenLandscape() {
+  const { ctx, gridBounds } = gameState;
+  const { tileSize } = GAME_CONFIG.grid;
+  const center = (col, row) => ({
+    x: gridBounds.offsetX + col * tileSize + tileSize / 2,
+    y: gridBounds.offsetY + row * tileSize + tileSize / 2,
+  });
+  const time = gameState.loop.lastTimestamp * 0.001;
+
+  const gate = center(15, 2);
+  ctx.save();
+  ctx.translate(gate.x, gate.y);
+  ctx.fillStyle = "rgba(3, 10, 22, 0.56)";
+  ctx.beginPath();
+  ctx.ellipse(0, 15, 39, 9, 0, 0, Math.PI * 2);
+  ctx.fill();
+  const stone = ctx.createLinearGradient(-34, 0, 34, 0);
+  stone.addColorStop(0, "#39485d");
+  stone.addColorStop(0.5, "#8691a9");
+  stone.addColorStop(1, "#35455b");
+  ctx.fillStyle = stone;
+  ctx.fillRect(-32, -20, 8, 34);
+  ctx.fillRect(24, -20, 8, 34);
+  ctx.beginPath();
+  ctx.moveTo(-34, -18);
+  ctx.quadraticCurveTo(-31, -42, 0, -42);
+  ctx.quadraticCurveTo(31, -42, 34, -18);
+  ctx.lineTo(26, -18);
+  ctx.quadraticCurveTo(23, -34, 0, -34);
+  ctx.quadraticCurveTo(-23, -34, -26, -18);
+  ctx.closePath();
+  ctx.fill();
+
+  const portal = ctx.createRadialGradient(0, -11, 1, 0, -11, 27);
+  portal.addColorStop(0, "rgba(110, 229, 243, 0.68)");
+  portal.addColorStop(0.48, "rgba(135, 115, 238, 0.42)");
+  portal.addColorStop(1, "rgba(121, 104, 221, 0)");
+  ctx.fillStyle = portal;
+  ctx.beginPath();
+  ctx.ellipse(0, -11, 24, 22, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(179, 213, 255, 0.74)";
+  ctx.shadowColor = "rgba(136, 179, 255, 0.8)";
+  ctx.shadowBlur = 12;
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.arc(0, -15, 27, Math.PI, Math.PI * 2);
+  ctx.stroke();
+  for (let rune = 0; rune < 5; rune++) {
+    const angle = Math.PI + ((rune + 0.5) / 5) * Math.PI;
+    const runeX = Math.cos(angle) * 29;
+    const runeY = -15 + Math.sin(angle) * 29;
+    ctx.fillStyle = rune % 2 === 0 ? "#a5f8ee" : "#dfb5ff";
+    ctx.beginPath();
+    ctx.arc(runeX, runeY, 1.5 + (Math.sin(time * 2 + rune) + 1) * 0.4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  const tree = center(8, 8);
+  ctx.save();
+  ctx.translate(tree.x, tree.y);
+  ctx.fillStyle = "rgba(1, 9, 16, 0.48)";
+  ctx.beginPath();
+  ctx.ellipse(0, 14, 35, 10, 0, 0, Math.PI * 2);
+  ctx.fill();
+  const trunk = ctx.createLinearGradient(-10, 0, 11, 0);
+  trunk.addColorStop(0, "#332b48");
+  trunk.addColorStop(0.48, "#80607e");
+  trunk.addColorStop(1, "#282943");
+  ctx.fillStyle = trunk;
+  ctx.beginPath();
+  ctx.moveTo(-9, 13);
+  ctx.lineTo(-7, -21);
+  ctx.lineTo(-2, -28);
+  ctx.lineTo(5, -24);
+  ctx.lineTo(9, 13);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = "rgba(173, 132, 204, 0.5)";
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  const canopy = [
+    { x: -18, y: -25, r: 19, color: "#245e61" },
+    { x: 0, y: -36, r: 24, color: "#246d69" },
+    { x: 19, y: -25, r: 19, color: "#27596c" },
+    { x: 1, y: -16, r: 19, color: "#315f68" },
+  ];
+  for (const lobe of canopy) {
+    ctx.fillStyle = lobe.color;
+    ctx.shadowColor = "rgba(87, 234, 224, 0.3)";
+    ctx.shadowBlur = 9;
+    ctx.beginPath();
+    ctx.arc(lobe.x, lobe.y + Math.sin(time + lobe.x) * 1.2, lobe.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = "rgba(149, 242, 224, 0.22)";
+    ctx.stroke();
+  }
+  ctx.fillStyle = "#b8a5ff";
+  for (const bloom of [{ x: -15, y: -29 }, { x: 3, y: -46 }, { x: 17, y: -22 }]) {
+    ctx.shadowColor = "rgba(181, 139, 255, 0.9)";
+    ctx.shadowBlur = 8;
+    ctx.beginPath();
+    ctx.arc(bloom.x, bloom.y, 2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  const pond = center(20, 11);
+  ctx.save();
+  ctx.translate(pond.x, pond.y);
+  ctx.rotate(0.08);
+  ctx.fillStyle = "rgba(1, 8, 15, 0.62)";
+  ctx.shadowColor = "rgba(24, 12, 49, 0.8)";
+  ctx.shadowBlur = 12;
+  ctx.beginPath();
+  ctx.ellipse(0, 4, 62, 33, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = "#384b63";
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 60, 32, 0, 0, Math.PI * 2);
+  ctx.fill();
+  const water = ctx.createLinearGradient(-54, -28, 54, 28);
+  water.addColorStop(0, "#176f78");
+  water.addColorStop(0.45, "#265c83");
+  water.addColorStop(1, "#342c66");
+  ctx.fillStyle = water;
+  ctx.beginPath();
+  ctx.ellipse(0, -2, 55, 27, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(117, 230, 235, 0.72)";
+  ctx.shadowColor = "rgba(80, 225, 245, 0.75)";
+  ctx.shadowBlur = 9;
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.ellipse(0, -2, 51, 24, 0, Math.PI * 1.04, Math.PI * 1.92);
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = "rgba(172, 246, 230, 0.8)";
+  ctx.beginPath();
+  ctx.ellipse(-18, -6, 8, 3.2, -0.3, 0, Math.PI * 2);
+  ctx.ellipse(22, 8, 6, 2.8, 0.28, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(225, 255, 238, 0.86)";
+  ctx.beginPath();
+  ctx.moveTo(-22, -6);
+  ctx.lineTo(-13, -6);
+  ctx.moveTo(19, 8);
+  ctx.lineTo(25, 8);
+  ctx.stroke();
+  for (let sparkle = 0; sparkle < 5; sparkle++) {
+    const sparkleX = Math.sin(time * 0.7 + sparkle * 2) * 37;
+    const sparkleY = Math.cos(time * 0.85 + sparkle * 1.7) * 15;
+    const sparkleSize = 1 + (Math.sin(time * 2 + sparkle) + 1) * 0.8;
+    ctx.fillStyle = "rgba(210, 253, 255, 0.92)";
+    ctx.shadowColor = "rgba(98, 229, 255, 0.95)";
+    ctx.shadowBlur = 8;
+    ctx.beginPath();
+    ctx.arc(sparkleX, sparkleY, sparkleSize, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  const paths = [
+    [center(0, 13), center(5, 12), center(9, 10), center(13, 10), center(17, 12)],
+    [center(29, 4), center(26, 6), center(23, 7), center(21, 9)],
+  ];
+  for (const [pathIndex, points] of paths.entries()) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(points[0].x, points[0].y);
+    for (let index = 1; index < points.length; index++) {
+      ctx.lineTo(points[index].x, points[index].y);
+    }
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.strokeStyle = "rgba(1, 9, 18, 0.65)";
+    ctx.lineWidth = pathIndex === 0 ? 20 : 16;
+    ctx.stroke();
+    ctx.strokeStyle = pathIndex === 0 ? "#415365" : "#4b536b";
+    ctx.lineWidth = pathIndex === 0 ? 15 : 12;
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(158, 207, 220, 0.38)";
+    ctx.lineWidth = 1;
+    ctx.setLineDash([2, 5]);
+    ctx.stroke();
+    ctx.restore();
+    const stones = pathIndex === 0 ? 19 : 10;
+    for (let index = 0; index < stones; index++) {
+      const progress = index / stones;
+      const segment = Math.min(points.length - 2, Math.floor(progress * (points.length - 1)));
+      const fraction = progress * (points.length - 1) - segment;
+      const start = points[segment];
+      const end = points[segment + 1];
+      const x = start.x + (end.x - start.x) * fraction;
+      const y = start.y + (end.y - start.y) * fraction;
+      ctx.fillStyle = index % 2 === 0 ? "#9ba6ac" : "#707c92";
+      ctx.beginPath();
+      ctx.ellipse(x, y, 3.5 + seededValue(index + 12) * 1.2, 2.1, 0.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(197, 230, 240, 0.42)";
+      ctx.lineWidth = 0.6;
+      ctx.stroke();
+    }
+  }
+
+  for (const crystal of [
+    { position: center(2, 4), size: 12, color: "#67d9e7" },
+    { position: center(27, 9), size: 15, color: "#ae85ef" },
+    { position: center(13, 14), size: 9, color: "#9ce8d5" },
+  ]) {
+    const { x, y } = crystal.position;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = "rgba(2, 10, 18, 0.46)";
+    ctx.beginPath();
+    ctx.ellipse(0, crystal.size * 0.75, crystal.size * 0.72, 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = crystal.color;
+    ctx.shadowColor = crystal.color;
+    ctx.shadowBlur = 12;
+    ctx.beginPath();
+    ctx.moveTo(0, -crystal.size);
+    ctx.lineTo(crystal.size * 0.44, -2);
+    ctx.lineTo(crystal.size * 0.24, crystal.size * 0.72);
+    ctx.lineTo(-crystal.size * 0.34, crystal.size * 0.55);
+    ctx.lineTo(-crystal.size * 0.54, -2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "rgba(222, 255, 255, 0.72)";
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+/**
+ * Draws gently drifting fireflies across the enchanted garden.
+ */
+function drawEnchantedFireflies() {
+  const { ctx } = gameState;
+  const time = gameState.loop.lastTimestamp * 0.001;
+  for (let index = 0; index < 22; index++) {
+    const seed = index * 19.7;
+    const baseX = 44 + seededValue(seed + 3) * 812;
+    const baseY = 38 + seededValue(seed + 8) * 484;
+    const phase = seededValue(seed + 11) * Math.PI * 2;
+    const x = baseX + Math.sin(time * 0.34 + phase) * (8 + seededValue(seed + 14) * 14);
+    const y = baseY + Math.cos(time * 0.28 + phase) * (6 + seededValue(seed + 16) * 10);
+    const pulse = (Math.sin(time * 1.8 + phase) + 1) * 0.5;
+    const radius = 1.2 + pulse * 1.3;
+    const color = index % 3 === 0 ? "#d9b2ff" : index % 3 === 1 ? "#83f4e3" : "#a9d8ff";
+    const glow = ctx.createRadialGradient(x, y, 0, x, y, 8 + pulse * 5);
+    glow.addColorStop(0, color);
+    glow.addColorStop(0.22, `${color}bb`);
+    glow.addColorStop(1, `${color}00`);
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(x, y, 8 + pulse * 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = color;
+    ctx.globalAlpha = 0.52 + pulse * 0.48;
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
   }
 }
 
@@ -530,11 +2828,17 @@ function drawActiveTileHighlight(col, row, opacity) {
 
   ctx.save();
   ctx.globalAlpha = opacity;
-  ctx.shadowColor = "rgba(76, 227, 150, 0.5)";
+  ctx.shadowColor = isEnchantedGarden()
+    ? "rgba(117, 184, 255, 0.68)"
+    : "rgba(76, 227, 150, 0.5)";
   ctx.shadowBlur = 9;
-  ctx.fillStyle = "rgba(52, 190, 118, 0.12)";
+  ctx.fillStyle = isEnchantedGarden()
+    ? "rgba(73, 158, 197, 0.16)"
+    : "rgba(52, 190, 118, 0.12)";
   ctx.fillRect(x + 3, y + 3, tileSize - 6, tileSize - 6);
-  ctx.strokeStyle = "rgba(113, 244, 174, 0.62)";
+  ctx.strokeStyle = isEnchantedGarden()
+    ? "rgba(141, 207, 255, 0.82)"
+    : "rgba(113, 244, 174, 0.62)";
   ctx.lineWidth = 1.4;
   ctx.strokeRect(x + 2.5, y + 2.5, tileSize - 5, tileSize - 5);
   ctx.restore();
@@ -618,14 +2922,20 @@ function drawCapturePath() {
     ctx.lineTo(playerX, playerY);
   }
 
-  ctx.shadowColor = "rgba(63, 255, 151, 0.9)";
+  ctx.shadowColor = isEnchantedGarden()
+    ? "rgba(141, 126, 255, 0.96)"
+    : "rgba(63, 255, 151, 0.9)";
   ctx.shadowBlur = 11 + pulse * 7;
-  ctx.strokeStyle = `rgba(51, 238, 131, ${0.42 + pulse * 0.18})`;
+  ctx.strokeStyle = isEnchantedGarden()
+    ? `rgba(125, 221, 255, ${0.48 + pulse * 0.22})`
+    : `rgba(51, 238, 131, ${0.42 + pulse * 0.18})`;
   ctx.lineWidth = 7;
   ctx.stroke();
 
   ctx.shadowBlur = 5 + pulse * 4;
-  ctx.strokeStyle = `rgba(117, 255, 176, ${0.78 + pulse * 0.18})`;
+  ctx.strokeStyle = isEnchantedGarden()
+    ? `rgba(226, 192, 255, ${0.78 + pulse * 0.18})`
+    : `rgba(117, 255, 176, ${0.78 + pulse * 0.18})`;
   ctx.lineWidth = 2.5;
   ctx.stroke();
   ctx.restore();
@@ -672,9 +2982,13 @@ function drawCaptureCompletionEffect() {
       ctx.lineTo(x, y);
     }
   }
-  ctx.shadowColor = "rgba(92, 255, 165, 0.95)";
-  ctx.shadowBlur = 22;
-  ctx.strokeStyle = "rgba(157, 255, 194, 0.95)";
+  ctx.shadowColor = isEnchantedGarden()
+    ? "rgba(132, 154, 255, 0.98)"
+    : "rgba(92, 255, 165, 0.95)";
+  ctx.shadowBlur = isEnchantedGarden() ? 26 : 22;
+  ctx.strokeStyle = isEnchantedGarden()
+    ? "rgba(184, 222, 255, 0.98)"
+    : "rgba(157, 255, 194, 0.95)";
   ctx.lineWidth = 4;
   ctx.stroke();
 
@@ -694,6 +3008,25 @@ function drawCaptureCompletionEffect() {
   ctx.beginPath();
   ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
   ctx.fill();
+
+  if (isEnchantedGarden()) {
+    ctx.globalCompositeOperation = "lighter";
+    for (let particle = 0; particle < 14; particle++) {
+      const angle = (particle / 14) * Math.PI * 2 + progress * 2.8;
+      const distance = 7 + progress * 27 + (particle % 3) * 2;
+      const x = centerX + Math.cos(angle) * distance;
+      const y = centerY + Math.sin(angle) * distance;
+      const particleRadius = (1 - progress) * (1.2 + (particle % 2) * 0.7);
+      ctx.fillStyle = particle % 2 === 0
+        ? `rgba(177, 235, 255, ${fade})`
+        : `rgba(222, 175, 255, ${fade})`;
+      ctx.shadowColor = ctx.fillStyle;
+      ctx.shadowBlur = 7;
+      ctx.beginPath();
+      ctx.arc(x, y, particleRadius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
   ctx.restore();
 }
 
@@ -707,7 +3040,9 @@ function drawGridLines() {
 
   ctx.save();
   ctx.lineWidth = 1;
-  ctx.strokeStyle = GAME_CONFIG.palette.gridLineLight;
+  ctx.strokeStyle = isEnchantedGarden()
+    ? "rgba(159, 211, 227, 0.17)"
+    : GAME_CONFIG.palette.gridLineLight;
 
   // Vertical grid lines
   for (let col = 1; col < cols; col++) {
@@ -728,8 +3063,16 @@ function drawGridLines() {
   }
 
   // Crisp outer boundary around the playable garden area
-  ctx.strokeStyle = GAME_CONFIG.palette.gardenOutline;
-  ctx.lineWidth = 1.5;
+  const borderPulse =
+    0.55 + (Math.sin(gameState.loop.lastTimestamp * 0.0017) + 1) * 0.18;
+  ctx.shadowColor = isEnchantedGarden()
+    ? `rgba(125, 205, 255, ${borderPulse})`
+    : `rgba(238, 209, 122, ${borderPulse})`;
+  ctx.shadowBlur = 7 + borderPulse * 9;
+  ctx.strokeStyle = isEnchantedGarden()
+    ? `rgba(174, 221, 255, ${0.44 + borderPulse * 0.44})`
+    : `rgba(255, 224, 139, ${0.42 + borderPulse * 0.42})`;
+  ctx.lineWidth = 2;
   ctx.strokeRect(offsetX + 0.5, offsetY + 0.5, width - 1, height - 1);
   ctx.restore();
 }
@@ -833,6 +3176,227 @@ function drawMossTuft(ctx, color) {
 }
 
 /**
+ * Draws a tiny pair of forest mushrooms with a warm, softly lit cap.
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {string} capColor
+ */
+function drawMushrooms(ctx, capColor) {
+  ctx.fillStyle = "rgba(4, 14, 8, 0.52)";
+  ctx.beginPath();
+  ctx.ellipse(0, 5, 7, 2, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#e7d8b2";
+  ctx.beginPath();
+  ctx.roundRect(-3.2, -1, 2.4, 5, 1);
+  ctx.roundRect(2, 0, 2, 4, 1);
+  ctx.fill();
+
+  ctx.fillStyle = capColor;
+  ctx.shadowColor = "rgba(238, 209, 122, 0.42)";
+  ctx.shadowBlur = 4;
+  ctx.beginPath();
+  ctx.ellipse(-2, -1.5, 4.5, 2.8, -0.08, Math.PI, Math.PI * 2);
+  ctx.ellipse(3, -0.5, 3.2, 2.1, 0.08, Math.PI, Math.PI * 2);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  ctx.fillStyle = "rgba(255, 246, 218, 0.85)";
+  ctx.beginPath();
+  ctx.arc(-3.5, -2.2, 0.7, 0, Math.PI * 2);
+  ctx.arc(2.5, -1.2, 0.55, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+/**
+ * Draws a small layered canopy tree with a shaded trunk.
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {number} shade
+ */
+function drawMiniTree(ctx, shade) {
+  const canopy = shade > 0.5 ? ["#3c9b57", "#267744", "#72b94f"] : ["#347f4c", "#1f603a", "#5aa04b"];
+  ctx.fillStyle = "rgba(2, 10, 6, 0.38)";
+  ctx.beginPath();
+  ctx.ellipse(0, 7, 9.5, 3.2, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const trunk = ctx.createLinearGradient(-2, 0, 3, 0);
+  trunk.addColorStop(0, "#66492c");
+  trunk.addColorStop(0.55, "#a57443");
+  trunk.addColorStop(1, "#57391f");
+  ctx.fillStyle = trunk;
+  ctx.beginPath();
+  ctx.moveTo(-2, 7);
+  ctx.lineTo(-1.5, -4);
+  ctx.lineTo(1.5, -6);
+  ctx.lineTo(3, 7);
+  ctx.closePath();
+  ctx.fill();
+
+  const lobes = [
+    { x: -5, y: -5, radius: 5.3, color: canopy[1] },
+    { x: 1, y: -8, radius: 6.4, color: canopy[0] },
+    { x: 6, y: -4, radius: 4.7, color: canopy[2] },
+    { x: 0, y: -2, radius: 5.5, color: canopy[1] },
+  ];
+  for (const lobe of lobes) {
+    ctx.fillStyle = lobe.color;
+    ctx.beginPath();
+    ctx.arc(lobe.x, lobe.y, lobe.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(183, 243, 145, 0.25)";
+    ctx.lineWidth = 0.7;
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = "rgba(205, 255, 164, 0.48)";
+  ctx.beginPath();
+  ctx.arc(-1.4, -10.3, 1.1, 0, Math.PI * 2);
+  ctx.arc(5, -5.7, 0.8, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+/**
+ * Draws a compact, multi-tone garden shrub.
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {number} shade
+ */
+function drawBush(ctx, shade) {
+  const baseColor = shade > 0.5 ? "#3d9650" : "#286d40";
+  ctx.fillStyle = "rgba(2, 10, 6, 0.38)";
+  ctx.beginPath();
+  ctx.ellipse(0, 5, 9, 3, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = baseColor;
+  ctx.beginPath();
+  ctx.arc(-5, 1, 4.8, 0, Math.PI * 2);
+  ctx.arc(0, -1.5, 6.3, 0, Math.PI * 2);
+  ctx.arc(5, 1, 4.7, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "rgba(153, 226, 112, 0.62)";
+  ctx.beginPath();
+  ctx.ellipse(-1.5, -4.1, 2.8, 1.2, -0.5, 0, Math.PI * 2);
+  ctx.ellipse(4.2, -1.3, 2.2, 1, 0.35, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "rgba(238, 209, 122, 0.82)";
+  ctx.beginPath();
+  ctx.arc(-4.7, 0, 0.8, 0, Math.PI * 2);
+  ctx.arc(3.2, 2, 0.75, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+/**
+ * Draws a small cluster of polished river stones.
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {number} shade
+ */
+function drawRockCluster(ctx, shade) {
+  const colors = isEnchantedGarden()
+    ? shade > 0.5
+      ? ["#556a8b", "#8096bb", "#484d7c"]
+      : ["#42677a", "#6592a4", "#404c73"]
+    : shade > 0.5
+      ? ["#84947b", "#a9ad8b", "#5e735f"]
+      : ["#687d70", "#929c80", "#51695e"];
+  ctx.fillStyle = isEnchantedGarden()
+    ? "rgba(1, 6, 18, 0.52)"
+    : "rgba(1, 8, 5, 0.45)";
+  ctx.beginPath();
+  ctx.ellipse(0, 4, 9, 2.8, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const stones = [
+    { x: -4.5, y: 1, rx: 4.2, ry: 2.7, color: colors[0] },
+    { x: 1.5, y: 0, rx: 5, ry: 3.5, color: colors[1] },
+    { x: 6, y: 2, rx: 3.3, ry: 2.2, color: colors[2] },
+  ];
+  for (const stone of stones) {
+    ctx.fillStyle = stone.color;
+    ctx.beginPath();
+    ctx.ellipse(stone.x, stone.y, stone.rx, stone.ry, -0.18, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = isEnchantedGarden()
+      ? "rgba(183, 213, 255, 0.46)"
+      : "rgba(221, 231, 189, 0.34)";
+    ctx.lineWidth = 0.7;
+    ctx.stroke();
+    ctx.fillStyle = isEnchantedGarden()
+      ? "rgba(187, 241, 255, 0.46)"
+      : "rgba(244, 246, 211, 0.42)";
+    ctx.beginPath();
+    ctx.ellipse(stone.x - 1, stone.y - 1.2, stone.rx * 0.42, 0.7, -0.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawCrystalCluster(ctx, shade) {
+  const colors = shade > 0.5
+    ? ["#8b70e8", "#b39cff", "#5b9ee6"]
+    : ["#43c7c2", "#99f2e7", "#5687d7"];
+  ctx.fillStyle = "rgba(1, 8, 18, 0.48)";
+  ctx.beginPath();
+  ctx.ellipse(0, 5, 8, 2.7, 0, 0, Math.PI * 2);
+  ctx.fill();
+  for (let point = 0; point < 3; point++) {
+    const height = 7 + point * 2;
+    const x = (point - 1) * 4.4;
+    ctx.fillStyle = colors[point];
+    ctx.shadowColor = colors[point];
+    ctx.shadowBlur = 7;
+    ctx.beginPath();
+    ctx.moveTo(x, -height);
+    ctx.lineTo(x + 2.5, 0);
+    ctx.lineTo(x + 1.5, 4);
+    ctx.lineTo(x - 2, 4);
+    ctx.lineTo(x - 2.8, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "rgba(229, 255, 255, 0.62)";
+    ctx.lineWidth = 0.65;
+    ctx.stroke();
+  }
+  ctx.shadowBlur = 0;
+}
+
+function drawAncientTree(ctx, shade, time) {
+  ctx.fillStyle = "rgba(2, 8, 18, 0.4)";
+  ctx.beginPath();
+  ctx.ellipse(0, 7, 10, 3, 0, 0, Math.PI * 2);
+  ctx.fill();
+  const trunk = ctx.createLinearGradient(-3, 0, 3, 0);
+  trunk.addColorStop(0, "#35304e");
+  trunk.addColorStop(0.5, "#a17b8a");
+  trunk.addColorStop(1, "#3b354c");
+  ctx.fillStyle = trunk;
+  ctx.beginPath();
+  ctx.moveTo(-2.6, 6);
+  ctx.lineTo(-2, -4);
+  ctx.lineTo(0, -7);
+  ctx.lineTo(2.2, -4);
+  ctx.lineTo(3, 6);
+  ctx.closePath();
+  ctx.fill();
+  const greens = shade > 0.5
+    ? ["#386c79", "#4b8e82", "#657cbb"]
+    : ["#286c67", "#367d77", "#4e73a5"];
+  const leaves = [
+    { x: -5, y: -4, r: 4.1 },
+    { x: 0, y: -8, r: 5.2 },
+    { x: 5, y: -4, r: 4.3 },
+    { x: 0, y: -2, r: 4.3 },
+  ];
+  leaves.forEach((leaf, index) => {
+    ctx.fillStyle = greens[index % greens.length];
+    ctx.shadowColor = "rgba(102, 236, 220, 0.58)";
+    ctx.shadowBlur = 5 + (Math.sin(time * 2 + index) + 1) * 2;
+    ctx.beginPath();
+    ctx.arc(leaf.x, leaf.y + Math.sin(time + index) * 0.45, leaf.r, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.shadowBlur = 0;
+}
+
+/**
  * Draws a botanical guard with a theme-specific cap and uniform.
  * @param {object} guard
  */
@@ -923,6 +3487,7 @@ function drawGuards() {
 function drawGardenDecorations() {
   const { ctx, gardenGrid, gridBounds } = gameState;
   const { tileSize } = GAME_CONFIG.grid;
+  const animationTime = gameState.loop.lastTimestamp * 0.001;
 
   for (let row = 0; row < gardenGrid.length; row++) {
     for (let col = 0; col < gardenGrid[row].length; col++) {
@@ -933,25 +3498,769 @@ function drawGardenDecorations() {
 
       const centerX = gridBounds.offsetX + col * tileSize + tileSize / 2 + decor.offsetX;
       const centerY = gridBounds.offsetY + row * tileSize + tileSize / 2 + decor.offsetY;
+      const sway = Math.sin(animationTime * 1.2 + col * 0.73 + row * 0.41) * 0.035;
+      const enchantedPlant =
+        decor.kind === "glowFlower" ||
+        decor.kind === "glowMushroom" ||
+        decor.kind === "crystal" ||
+        decor.kind === "ancientTree" ||
+        decor.kind === "luminousBush" ||
+        decor.kind === "starBloom";
 
       ctx.save();
       ctx.translate(centerX, centerY);
-      ctx.rotate(decor.rotation);
-      ctx.scale(decor.scale, decor.scale);
+      ctx.rotate(decor.rotation + sway);
+      const bloom = enchantedPlant
+        ? 1 + Math.sin(animationTime * 1.7 + row * 0.8 + col * 0.6) * 0.045
+        : 1;
+      ctx.scale(decor.scale * bloom, decor.scale * bloom);
 
       if (decor.kind === "flower") {
+        ctx.shadowColor = "rgba(238, 209, 122, 0.48)";
+        ctx.shadowBlur = 2 + (Math.sin(animationTime * 2 + row + col) + 1) * 1.5;
         drawFlowerPatch(ctx, decor.petals, decor.center);
+      } else if (decor.kind === "glowFlower" || decor.kind === "starBloom") {
+        const shimmer = (Math.sin(animationTime * 2.2 + row + col) + 1) * 0.5;
+        ctx.shadowColor = decor.kind === "starBloom"
+          ? "rgba(190, 132, 255, 0.95)"
+          : "rgba(99, 231, 244, 0.95)";
+        ctx.shadowBlur = 6 + shimmer * 8;
+        drawFlowerPatch(ctx, decor.petals, decor.center);
+        if (decor.kind === "starBloom") {
+          ctx.fillStyle = "rgba(231, 218, 255, 0.9)";
+          ctx.beginPath();
+          ctx.arc(0, -1, 0.7 + shimmer * 0.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
       } else if (decor.kind === "leaf") {
         drawLeafCluster(ctx, decor.color);
       } else if (decor.kind === "sprout") {
         drawSprout(ctx, decor.color);
       } else if (decor.kind === "mossTuft") {
         drawMossTuft(ctx, decor.color);
+      } else if (decor.kind === "mushroom") {
+        drawMushrooms(ctx, decor.cap);
+      } else if (decor.kind === "rock") {
+        drawRockCluster(ctx, decor.shade);
+      } else if (decor.kind === "bush") {
+        drawBush(ctx, decor.shade);
+      } else if (decor.kind === "tree") {
+        drawMiniTree(ctx, decor.shade);
+      } else if (decor.kind === "glowMushroom") {
+        ctx.shadowColor = decor.cap;
+        ctx.shadowBlur = 5 + (Math.sin(animationTime * 2 + row + col) + 1) * 3;
+        drawMushrooms(ctx, decor.cap);
+      } else if (decor.kind === "crystal") {
+        drawCrystalCluster(ctx, decor.shade);
+      } else if (decor.kind === "ancientTree") {
+        drawAncientTree(ctx, decor.shade, animationTime);
+      } else if (decor.kind === "luminousBush") {
+        ctx.shadowColor = decor.shade > 0.5 ? "#aa83fa" : "#71e5d2";
+        ctx.shadowBlur = 4 + (Math.sin(animationTime * 1.5 + row + col) + 1) * 3;
+        drawBush(ctx, decor.shade);
+      } else if (decor.kind === "rootBarrier") {
+        drawGardenObstacle(ctx, decor.rotation, animationTime);
       }
 
       ctx.restore();
     }
   }
+}
+
+/**
+ * Draws a compact, clearly impassable cluster of enchanted roots and stones.
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {number} rotation
+ * @param {number} time
+ */
+function drawGardenObstacle(ctx, rotation, time) {
+  ctx.save();
+  ctx.rotate(rotation * 0.45);
+  ctx.fillStyle = "rgba(2, 8, 18, 0.58)";
+  ctx.beginPath();
+  ctx.ellipse(0, 5, 10.5, 4, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#65738a";
+  ctx.strokeStyle = "rgba(188, 219, 255, 0.58)";
+  ctx.lineWidth = 0.9;
+  ctx.beginPath();
+  ctx.moveTo(-9, 3);
+  ctx.lineTo(-7, -3);
+  ctx.lineTo(-2, -6);
+  ctx.lineTo(1, -3);
+  ctx.lineTo(5, -7);
+  ctx.lineTo(9, -2);
+  ctx.lineTo(8, 4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.strokeStyle = "rgba(166, 142, 235, 0.9)";
+  ctx.shadowColor = "rgba(152, 126, 255, 0.82)";
+  ctx.shadowBlur = 3 + (Math.sin(time * 2.2 + rotation) + 1) * 2;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(-8, 2);
+  ctx.quadraticCurveTo(-3, -1, 0, 3);
+  ctx.quadraticCurveTo(4, 6, 8, 1);
+  ctx.moveTo(-3, 0);
+  ctx.lineTo(-5, -5);
+  ctx.moveTo(3, 2);
+  ctx.lineTo(5, -5);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/**
+ * Draws the forest's ancient spirits, seed motes, and woodland obstacles.
+ */
+function drawAutumnForestObjects() {
+  drawDecorativeForestTrees();
+  drawAutumnForestTrees();
+  drawAutumnForestRocksAndLogs();
+  drawForestSeeds();
+  drawForestCreatures();
+}
+
+function drawDecorativeForestTrees() {
+  const { ctx, gridBounds } = gameState;
+  const { tileSize } = GAME_CONFIG.grid;
+  const foliage = ["#a84d35", "#d18c43", "#b65a3b", "#c89d50", "#9b6438", "#cf9148"];
+
+  for (const [index, tree] of FOREST_DECORATIVE_TREES.entries()) {
+    const x = gridBounds.offsetX + tree.col * tileSize + tileSize / 2;
+    const y = gridBounds.offsetY + tree.row * tileSize + tileSize / 2;
+    const sway = Math.sin(gameState.loop.lastTimestamp * 0.0007 + index) * 1.2;
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = "rgba(35, 24, 16, 0.35)";
+    ctx.beginPath();
+    ctx.ellipse(0, 7, 17, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#735036";
+    ctx.beginPath();
+    ctx.moveTo(-4, 8);
+    ctx.lineTo(-3, -9);
+    ctx.lineTo(-10, -16);
+    ctx.lineTo(-7, -18);
+    ctx.lineTo(0, -11);
+    ctx.lineTo(7, -19);
+    ctx.lineTo(10, -16);
+    ctx.lineTo(4, -8);
+    ctx.lineTo(5, 8);
+    ctx.closePath();
+    ctx.fill();
+
+    for (const [lobeIndex, lobe] of [
+      { x: -9, y: -15, r: 10 },
+      { x: 0, y: -22, r: 12 },
+      { x: 10, y: -15, r: 10 },
+      { x: 0, y: -11, r: 9 },
+    ].entries()) {
+      ctx.fillStyle = lobeIndex === 1 ? tree.shade : foliage[(index + lobeIndex) % foliage.length];
+      ctx.shadowColor = tree.shade;
+      ctx.shadowBlur = 4;
+      ctx.beginPath();
+      ctx.arc(lobe.x + sway, lobe.y, lobe.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "rgba(255, 207, 123, 0.55)";
+    ctx.beginPath();
+    ctx.arc(-4 + sway, -21, 2.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+/**
+ * Draws each ancient tree's dormant form or softly growing restored canopy.
+ */
+function drawAutumnForestTrees() {
+  const { ctx, forestAdventure, gridBounds } = gameState;
+  const { tileSize } = GAME_CONFIG.grid;
+  const timeMs = gameState.loop.lastTimestamp;
+
+  for (const [index, tree] of forestAdventure.trees.entries()) {
+    const x = gridBounds.offsetX + tree.col * tileSize + tileSize / 2;
+    const y = gridBounds.offsetY + tree.row * tileSize + tileSize / 2;
+    const grow = tree.restored
+      ? Math.min(1, Math.max(0, (timeMs - tree.restoredAtMs) / 2100))
+      : 0;
+    const growth = 0.6 + 0.4 * (1 - (1 - grow) ** 3);
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = "rgba(35, 24, 16, 0.38)";
+    ctx.beginPath();
+    ctx.ellipse(0, 7, 23 * growth, 8 * growth, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const trunk = ctx.createLinearGradient(-7, 0, 8, 0);
+    trunk.addColorStop(0, tree.restored ? "#68472b" : "#513a2b");
+    trunk.addColorStop(0.5, tree.restored ? "#bb8350" : "#8a6040");
+    trunk.addColorStop(1, tree.restored ? "#58402d" : "#51382b");
+    ctx.fillStyle = trunk;
+    ctx.strokeStyle = "rgba(255, 215, 151, 0.3)";
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(-7, 10);
+    ctx.lineTo(-5, -12);
+    ctx.lineTo(-13, -23);
+    ctx.lineTo(-12, -30);
+    ctx.lineTo(-3, -18);
+    ctx.lineTo(1, -29);
+    ctx.lineTo(4, -31);
+    ctx.lineTo(3, -16);
+    ctx.lineTo(14, -25);
+    ctx.lineTo(15, -20);
+    ctx.lineTo(5, -9);
+    ctx.lineTo(7, 10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    if (tree.restored) {
+      ctx.scale(growth, growth);
+      const aura = ctx.createRadialGradient(0, -22, 3, 0, -22, 42);
+      aura.addColorStop(0, `rgba(255, 218, 125, ${0.22 * (1 - grow * 0.45)})`);
+      aura.addColorStop(1, "rgba(255, 184, 98, 0)");
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(0, -22, 42, 0, Math.PI * 2);
+      ctx.fill();
+
+      const canopy = [
+        { x: -18, y: -27, r: 15, color: "#b65f35" },
+        { x: -7, y: -37, r: 16, color: "#d8873d" },
+        { x: 9, y: -38, r: 18, color: "#e9ae4e" },
+        { x: 22, y: -27, r: 14, color: "#a84d32" },
+        { x: 1, y: -22, r: 17, color: "#c87839" },
+      ];
+      for (const [lobeIndex, lobe] of canopy.entries()) {
+        const sway = Math.sin(timeMs * 0.0012 + index + lobeIndex) * 1.2;
+        ctx.fillStyle = lobe.color;
+        ctx.shadowColor = lobe.color;
+        ctx.shadowBlur = 7 + Math.sin(timeMs * 0.002 + lobeIndex) * 2;
+        ctx.beginPath();
+        ctx.arc(lobe.x + sway, lobe.y, lobe.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.shadowBlur = 0;
+
+      for (let bloom = 0; bloom < 5; bloom++) {
+        const angle = timeMs * 0.0007 + (Math.PI * 2 * bloom) / 5;
+        const bloomX = Math.cos(angle) * (26 + Math.sin(timeMs * 0.002 + bloom) * 2);
+        const bloomY = -26 + Math.sin(angle) * 22;
+        ctx.fillStyle = bloom % 2 === 0 ? "#f8dfa0" : "#f2ae9a";
+        ctx.shadowColor = "#ffda8b";
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        ctx.arc(bloomX, bloomY, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      for (const bloom of [
+        { x: -17, y: 7, color: "#f4d184" },
+        { x: 0, y: 10, color: "#f4b7a2" },
+        { x: 18, y: 7, color: "#f4d184" },
+      ]) {
+        ctx.fillStyle = bloom.color;
+        ctx.shadowColor = bloom.color;
+        ctx.shadowBlur = 4;
+        ctx.beginPath();
+        ctx.arc(bloom.x, bloom.y, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else {
+      ctx.strokeStyle = "rgba(225, 175, 106, 0.7)";
+      ctx.shadowColor = "rgba(255, 182, 91, 0.5)";
+      ctx.shadowBlur = 5;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-3, -18);
+      ctx.bezierCurveTo(5, -25, -5, -31, 4, -36);
+      ctx.stroke();
+      ctx.fillStyle = "rgba(181, 108, 61, 0.42)";
+      ctx.beginPath();
+      ctx.arc(-19, -25, 7, 0, Math.PI * 2);
+      ctx.arc(20, -27, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowColor = "rgba(255, 211, 131, 0.8)";
+      ctx.shadowBlur = 8;
+      ctx.strokeStyle = "rgba(255, 216, 144, 0.85)";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(0, -45, 7, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = "#f4d184";
+      ctx.font = "700 9px Georgia, serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(String(index + 1), 0, -45);
+      ctx.shadowBlur = 0;
+    }
+    ctx.restore();
+  }
+}
+
+/**
+ * Draws the scattered river rocks and fallen timber that block individual cells.
+ */
+function drawAutumnForestRocksAndLogs() {
+  const { ctx, gridBounds } = gameState;
+  const { tileSize } = GAME_CONFIG.grid;
+  const logs = [
+    { col: 8, row: 5, angle: -0.12 },
+    { col: 9, row: 5, angle: -0.12 },
+    { col: 19, row: 4, angle: 0.2 },
+    { col: 20, row: 4, angle: 0.2 },
+    { col: 8, row: 13, angle: 0.1 },
+    { col: 9, row: 13, angle: 0.1 },
+    { col: 21, row: 14, angle: -0.16 },
+    { col: 22, row: 14, angle: -0.16 },
+  ];
+
+  for (const log of logs) {
+    const x = gridBounds.offsetX + log.col * tileSize + tileSize / 2;
+    const y = gridBounds.offsetY + log.row * tileSize + tileSize / 2;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(log.angle);
+    ctx.fillStyle = "rgba(41, 28, 18, 0.5)";
+    ctx.beginPath();
+    ctx.ellipse(0, 4, 17, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+    const bark = ctx.createLinearGradient(-14, -3, 14, 4);
+    bark.addColorStop(0, "#70452c");
+    bark.addColorStop(0.5, "#a87545");
+    bark.addColorStop(1, "#573925");
+    ctx.fillStyle = bark;
+    ctx.strokeStyle = "rgba(226, 177, 115, 0.58)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(-15, -4.5, 30, 9, 4);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#d4a675";
+    ctx.beginPath();
+    ctx.ellipse(13, 0, 3.2, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#805635";
+    ctx.beginPath();
+    ctx.ellipse(13, 0, 1.6, 2.2, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  for (const [index, rock] of [
+    { col: 2, row: 7 },
+    { col: 11, row: 2 },
+    { col: 27, row: 6 },
+    { col: 26, row: 14 },
+  ].entries()) {
+    const x = gridBounds.offsetX + rock.col * tileSize + tileSize / 2;
+    const y = gridBounds.offsetY + rock.row * tileSize + tileSize / 2;
+    ctx.fillStyle = "rgba(37, 28, 20, 0.42)";
+    ctx.beginPath();
+    ctx.ellipse(x, y + 5, 11, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = index % 2 === 0 ? "#777761" : "#89806a";
+    ctx.strokeStyle = "rgba(223, 201, 160, 0.54)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x - 10, y + 3);
+    ctx.lineTo(x - 8, y - 5);
+    ctx.lineTo(x - 2, y - 10);
+    ctx.lineTo(x + 4, y - 7);
+    ctx.lineTo(x + 10, y - 2);
+    ctx.lineTo(x + 7, y + 4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(245, 220, 174, 0.48)";
+    ctx.beginPath();
+    ctx.moveTo(x - 3, y - 5);
+    ctx.lineTo(x + 1, y - 7);
+    ctx.stroke();
+  }
+}
+
+/**
+ * Draws the three collectible seed motes until the player reaches their tiles.
+ */
+function drawForestSeeds() {
+  const { ctx, forestAdventure, gridBounds } = gameState;
+  const { tileSize } = GAME_CONFIG.grid;
+  const time = gameState.loop.lastTimestamp * 0.001;
+
+  for (const [index, seed] of forestAdventure.seeds.entries()) {
+    if (seed.collected) {
+      continue;
+    }
+    const x = gridBounds.offsetX + seed.col * tileSize + tileSize / 2;
+    const y =
+      gridBounds.offsetY +
+      seed.row * tileSize +
+      tileSize / 2 +
+      Math.sin(time * 2.1 + index) * 2;
+    const pulse = (Math.sin(time * 2.4 + index * 1.7) + 1) * 0.5;
+
+    ctx.save();
+    ctx.fillStyle = "rgba(249, 191, 97, 0.16)";
+    ctx.shadowColor = "rgba(255, 205, 112, 0.9)";
+    ctx.shadowBlur = 10 + pulse * 10;
+    ctx.beginPath();
+    ctx.arc(x, y, 9 + pulse * 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.translate(x, y);
+    ctx.rotate(Math.sin(time * 1.4 + index) * 0.2 - 0.5);
+    ctx.fillStyle = "#ffd77e";
+    ctx.strokeStyle = "#fff0bc";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 4.1, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(104, 78, 42, 0.72)";
+    ctx.beginPath();
+    ctx.moveTo(-1, 4);
+    ctx.quadraticCurveTo(0, 0, 2, -4);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+/**
+ * Advances each gentle forest creature along a short, safe grid loop.
+ * @param {number} deltaMs
+ */
+function updateForestCreatures(deltaMs) {
+  for (const creature of gameState.forestAdventure.creatures) {
+    creature.phase += deltaMs * 0.004;
+    creature.moveElapsedMs += deltaMs;
+    const progress = Math.min(1, creature.moveElapsedMs / creature.stepDurationMs);
+    const eased = progress * progress * (3 - 2 * progress);
+    const current = creature.route[creature.routeIndex];
+    const next = creature.route[(creature.routeIndex + 1) % creature.route.length];
+    creature.visualCol = current.col + (next.col - current.col) * eased;
+    creature.visualRow = current.row + (next.row - current.row) * eased;
+
+    if (progress >= 1) {
+      creature.routeIndex = (creature.routeIndex + 1) % creature.route.length;
+      const destination = creature.route[creature.routeIndex];
+      creature.col = destination.col;
+      creature.row = destination.row;
+      creature.visualCol = destination.col;
+      creature.visualRow = destination.row;
+      creature.moveElapsedMs = 0;
+    }
+  }
+}
+
+/**
+ * Draws small wandering woodland creatures as harmless, avoidable blockers.
+ */
+function drawForestCreatures() {
+  const { ctx, forestAdventure, gridBounds } = gameState;
+  const { tileSize } = GAME_CONFIG.grid;
+
+  for (const [index, creature] of forestAdventure.creatures.entries()) {
+    const x = gridBounds.offsetX + creature.visualCol * tileSize + tileSize / 2;
+    const y =
+      gridBounds.offsetY +
+      creature.visualRow * tileSize +
+      tileSize / 2 +
+      Math.abs(Math.sin(creature.phase)) * 1.3;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = "rgba(35, 25, 16, 0.38)";
+    ctx.beginPath();
+    ctx.ellipse(0, 5, 8, 3.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = index === 0 ? "#ad6c40" : "#a39a78";
+    ctx.strokeStyle = "rgba(248, 215, 159, 0.75)";
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 7.3, 5.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = index === 0 ? "#d28c55" : "#d0bd93";
+    ctx.beginPath();
+    ctx.arc(5, -2, 3.7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(4, -6, 1.5, 0, Math.PI * 2);
+    ctx.arc(7, -5, 1.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#291d16";
+    ctx.beginPath();
+    ctx.arc(6.6, -2.7, 0.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+/**
+ * Draws drifting leaves, fresh blooms, and particles left by forest restoration.
+ */
+function drawForestAtmosphere() {
+  const { ctx, gridBounds, forestAdventure } = gameState;
+  const timeMs = gameState.loop.lastTimestamp;
+  const time = timeMs * 0.001;
+  const leafColors = ["#d77b3f", "#e7b44f", "#a94e37", "#d7c36e"];
+
+  for (let index = 0; index < 34; index++) {
+    const seed = index * 27.1 + 8;
+    const duration = 6.5 + seededValue(seed + 13) * 6;
+    const phase = ((time + seededValue(seed + 21) * duration) % duration) / duration;
+    const startX = gridBounds.offsetX + seededValue(seed) * gridBounds.width;
+    const startY = gridBounds.offsetY - 12 + seededValue(seed + 17) * 72;
+    const x =
+      startX +
+      Math.sin(time * 1.3 + seed) * 15 +
+      Math.cos(phase * Math.PI * 2) * 6;
+    const y = startY + phase * (gridBounds.height + 28);
+    const flutter = Math.sin(time * 3 + seed);
+    ctx.save();
+    ctx.globalAlpha = 0.48 + (Math.sin(time * 2 + seed) + 1) * 0.18;
+    ctx.translate(x, y);
+    ctx.rotate(flutter * 1.1 + phase * Math.PI * 2);
+    ctx.fillStyle = leafColors[index % leafColors.length];
+    ctx.beginPath();
+    ctx.moveTo(0, -4);
+    ctx.quadraticCurveTo(5, -2, 3, 2);
+    ctx.quadraticCurveTo(1, 5, -2, 3);
+    ctx.quadraticCurveTo(-5, 1, 0, -4);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255, 230, 172, 0.55)";
+    ctx.lineWidth = 0.6;
+    ctx.beginPath();
+    ctx.moveTo(0, -3);
+    ctx.lineTo(-1, 3);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  for (const effect of forestAdventure.effects) {
+    const progress = Math.min(1, (timeMs - effect.startedAtMs) / effect.durationMs);
+    const fade = 1 - progress;
+    const x = effect.x + effect.vx * progress;
+    const y = effect.y + effect.vy * progress + 12 * progress * progress;
+    ctx.save();
+    ctx.globalAlpha = fade;
+    ctx.fillStyle = effect.color;
+    ctx.shadowColor = effect.color;
+    ctx.shadowBlur = 9;
+    ctx.beginPath();
+    ctx.arc(x, y, 1.6 + fade * 2.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  const notice = forestAdventure.notice;
+  if (notice) {
+    const progress = Math.min(1, (timeMs - notice.startedAtMs) / 1400);
+    ctx.save();
+    ctx.globalAlpha = 1 - progress;
+    ctx.font = "700 12px Georgia, serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.shadowColor = "#ffd77e";
+    ctx.shadowBlur = 10;
+    ctx.fillStyle = "#fff0cb";
+    ctx.fillText(notice.text, notice.x, notice.y - progress * 18);
+    ctx.restore();
+  }
+}
+
+/**
+ * Draws the touch-collectible flowers above garden decoration.
+ */
+function drawCollectibleFlowers() {
+  const { ctx, flowers, gridBounds } = gameState;
+  const { tileSize } = GAME_CONFIG.grid;
+  const time = gameState.loop.lastTimestamp * 0.001;
+
+  for (const flower of flowers) {
+    if (flower.collected) {
+      continue;
+    }
+
+    const x = gridBounds.offsetX + flower.col * tileSize + tileSize / 2;
+    const y =
+      gridBounds.offsetY +
+      flower.row * tileSize +
+      tileSize / 2 +
+      Math.sin(time * 2.4 + flower.col) * 1.3;
+    const pulse = (Math.sin(time * 3 + flower.row * 0.7) + 1) * 0.5;
+    const glowColor = isEnchantedGarden()
+      ? "rgba(159, 185, 255, 0.82)"
+      : "rgba(255, 219, 118, 0.68)";
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = isEnchantedGarden()
+      ? "rgba(142, 172, 255, 0.18)"
+      : "rgba(255, 222, 130, 0.14)";
+    ctx.shadowColor = glowColor;
+    ctx.shadowBlur = 8 + pulse * 8;
+    ctx.beginPath();
+    ctx.arc(0, 0, 8 + pulse, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = glowColor;
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.arc(0, 0, 9.5 + pulse, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.scale(0.9, 0.9);
+    ctx.shadowColor = glowColor;
+    ctx.shadowBlur = 5 + pulse * 5;
+    drawFlowerPatch(ctx, flower.petals, flower.center);
+    ctx.restore();
+  }
+}
+
+/**
+ * Awards a flower bonus when the player reaches its tile.
+ * @param {number} col
+ * @param {number} row
+ * @returns {boolean} Whether a flower was collected.
+ */
+function collectFlowerAtTile(col, row) {
+  const flower = gameState.flowers.find(
+    (item) => !item.collected && item.col === col && item.row === row
+  );
+  if (!flower) {
+    return false;
+  }
+
+  const collectedCount = gameState.flowerCollection.collectedCount + 1;
+  const score = gameState.territory.score + flower.points;
+  if (!updateTerritoryHud(gameState.territory.capturedTileCount, score)) {
+    return false;
+  }
+
+  flower.collected = true;
+  gameState.flowerCollection.collectedCount = collectedCount;
+  gameState.territory.score = score;
+  updateFlowerCollectionHud();
+
+  const centerX =
+    gameState.gridBounds.offsetX + col * GAME_CONFIG.grid.tileSize +
+    GAME_CONFIG.grid.tileSize / 2;
+  const centerY =
+    gameState.gridBounds.offsetY + row * GAME_CONFIG.grid.tileSize +
+    GAME_CONFIG.grid.tileSize / 2;
+  const name = isEnchantedGarden() ? flower.magicalName : flower.name;
+  const startedAtMs = gameState.loop.lastTimestamp;
+  const colors = isEnchantedGarden()
+    ? ["#a6f5f2", "#d9a8ff", "#83caff", "#fff0a8"]
+    : ["#f5e6a8", "#f7c7d4", "#d7e8ff", "#ffd99c"];
+
+  gameState.flowerCollection.effects.push(
+    ...Array.from({ length: 10 }, (_, index) => {
+      const angle = (Math.PI * 2 * index) / 10;
+      return {
+        x: centerX,
+        y: centerY,
+        vx: Math.cos(angle) * (12 + (index % 3) * 4),
+        vy: Math.sin(angle) * (12 + (index % 3) * 4) - 7,
+        color: colors[index % colors.length],
+        startedAtMs,
+      };
+    })
+  );
+  gameState.flowerCollection.notice = {
+    x: centerX,
+    y: centerY - 13,
+    text: `${name} +${flower.points}`,
+    startedAtMs,
+  };
+  if (gameState.flowerCollection.announcementElement) {
+    gameState.flowerCollection.announcementElement.textContent =
+      `Collected ${name}, bonus ${flower.points} points.`;
+  }
+  return true;
+}
+
+/**
+ * Removes expired flower effects and collection messages.
+ * @param {number} timestamp
+ */
+function updateFlowerCollectionEffects(timestamp) {
+  const collection = gameState.flowerCollection;
+  collection.effects = collection.effects.filter(
+    (effect) => timestamp - effect.startedAtMs < 700
+  );
+  if (
+    collection.notice &&
+    timestamp - collection.notice.startedAtMs >= 1150
+  ) {
+    collection.notice = null;
+  }
+}
+
+/**
+ * Draws the short particle burst and floating bonus text after collection.
+ */
+function drawFlowerCollectionEffects() {
+  const { ctx, flowerCollection } = gameState;
+
+  for (const particle of flowerCollection.effects) {
+    const progress = Math.min(
+      1,
+      Math.max(0, (gameState.loop.lastTimestamp - particle.startedAtMs) / 700)
+    );
+    const fade = 1 - progress;
+    const x = particle.x + particle.vx * progress;
+    const y = particle.y + particle.vy * progress + 12 * progress * progress;
+    ctx.save();
+    ctx.globalAlpha = fade;
+    ctx.fillStyle = particle.color;
+    ctx.shadowColor = particle.color;
+    ctx.shadowBlur = 7;
+    ctx.beginPath();
+    ctx.arc(x, y, 1.2 + fade * 1.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  const notice = flowerCollection.notice;
+  if (!notice) {
+    return;
+  }
+
+  const progress = Math.min(
+    1,
+    Math.max(0, (gameState.loop.lastTimestamp - notice.startedAtMs) / 1150)
+  );
+  const y = notice.y - progress * 18;
+  ctx.save();
+  ctx.globalAlpha = 1 - progress;
+  ctx.font = "700 12px Georgia, serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const width = ctx.measureText(notice.text).width + 18;
+  ctx.fillStyle = "rgba(7, 24, 25, 0.9)";
+  ctx.strokeStyle = isEnchantedGarden()
+    ? "rgba(164, 191, 255, 0.85)"
+    : "rgba(255, 220, 130, 0.82)";
+  ctx.shadowColor = ctx.strokeStyle;
+  ctx.shadowBlur = 9;
+  ctx.beginPath();
+  ctx.roundRect(notice.x - width / 2, y - 11, width, 22, 8);
+  ctx.fill();
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = "#fff4d1";
+  ctx.fillText(notice.text, notice.x, y);
+  ctx.restore();
 }
 
 /**
@@ -995,7 +4304,9 @@ function drawConservatoryVignette() {
     width * 0.68
   );
   vignette.addColorStop(0, "rgba(0, 0, 0, 0)");
-  vignette.addColorStop(1, "rgba(2, 10, 6, 0.42)");
+  vignette.addColorStop(1, isEnchantedGarden()
+    ? "rgba(4, 8, 24, 0.48)"
+    : "rgba(2, 10, 6, 0.42)");
 
   ctx.fillStyle = vignette;
   ctx.fillRect(0, 0, width, height);
@@ -1106,8 +4417,18 @@ function createGuardPatrolRoute(waypoints) {
  * Places themed guards on their distinct, full-garden patrol routes.
  */
 function initGuards() {
-  gameState.guards = GAME_CONFIG.guards.flatMap((config) => {
-    const patrol = createGuardPatrolRoute(config.patrolWaypoints);
+  const level = LEVEL_CONFIG[gameState.currentLevel - 1];
+  const guardConfigs = isIslandAdventure()
+    ? GAME_CONFIG.guards.map((config, index) => ({
+        ...config,
+        patrolWaypoints: ISLAND_GUARD_ROUTES[index],
+      }))
+    : GAME_CONFIG.guards;
+  gameState.guards = guardConfigs.flatMap((config) => {
+    const patrol = createGuardPatrolRoute(config.patrolWaypoints).map((step) => ({
+      ...step,
+      pauseMs: Math.round((step.pauseMs || 0) / level.guardSpeedMultiplier),
+    }));
     if (patrol.length < 2) {
       console.error(`Guard patrol for "${config.name}" has fewer than two steps.`);
       return [];
@@ -1118,7 +4439,43 @@ function initGuards() {
     return [{
       name: config.name,
       theme: config.theme,
-      appearance: config.appearance,
+      appearance: isIslandAdventure()
+        ? config.theme === "fern"
+          ? {
+              body: "#246d63",
+              bodyHighlight: "#65c8a9",
+              hat: "#e1a55d",
+              hatHighlight: "#f7d27c",
+              accent: "#9df1db",
+              eyes: "#f6fff0",
+            }
+          : {
+              body: "#43516e",
+              bodyHighlight: "#7f9ec2",
+              hat: "#e07d68",
+              hatHighlight: "#ffb997",
+              accent: "#ffe2a0",
+              eyes: "#fff2dd",
+            }
+        : isEnchantedGarden()
+        ? config.theme === "fern"
+          ? {
+              body: "#334e77",
+              bodyHighlight: "#81b3ee",
+              hat: "#3d8d85",
+              hatHighlight: "#94eee0",
+              accent: "#d8c6ff",
+              eyes: "#e5fbff",
+            }
+          : {
+              body: "#55436f",
+              bodyHighlight: "#bd8be8",
+              hat: "#326d78",
+              hatHighlight: "#72e0d5",
+              accent: "#f0d7ff",
+              eyes: "#fff0ff",
+            }
+        : config.appearance,
       patrol,
       patrolIndex: 0,
       col: start.col,
@@ -1127,7 +4484,7 @@ function initGuards() {
       visualRow: start.row,
       moveElapsedMs: 0,
       pauseRemainingMs: start.pauseMs,
-      stepDurationMs: config.patrolStepDurationMs,
+      stepDurationMs: config.patrolStepDurationMs / level.guardSpeedMultiplier,
       idlePhase: config.idlePhase,
       facingX: Math.sign(next.col - start.col),
       facingY: Math.sign(next.row - start.row),
@@ -1200,11 +4557,12 @@ function hasGuardCollision() {
  * Freezes gameplay and displays the game-over status.
  */
 function triggerGameOver() {
-  if (gameState.isGameOver) {
+  if (!gameState.isGameStarted || gameState.isGameOver || gameState.isLevelComplete) {
     return;
   }
 
   gameState.isGameOver = true;
+  gameState.isLevelComplete = false;
   gameState.input.heldDirections = [];
   gameState.input.queuedDirection = null;
   clearCapturePath();
@@ -1218,36 +4576,63 @@ function triggerGameOver() {
   if (restartButton) {
     restartButton.textContent = "RESTART";
     restartButton.setAttribute("aria-label", "Restart Level");
-    restartButton.focus();
+  }
+  const gameOverOverlay = document.getElementById("gameOverOverlay");
+  if (!gameOverOverlay) {
+    console.error("Game over display failed: #gameOverOverlay element not found.");
+  } else {
+    gameOverOverlay.dataset.theme = isIslandAdventure()
+      ? "island"
+      : isAutumnForest()
+        ? "autumn"
+        : isEnchantedGarden()
+          ? "enchanted"
+          : "conservatory";
+    gameOverOverlay.hidden = false;
+    const retryButton = document.getElementById("gameOverRetryBtn");
+    if (retryButton) {
+      retryButton.focus();
+    }
   }
 }
 
 /**
  * Resets the current level without starting another animation loop or listeners.
+ * @param {boolean} preserveScore
  */
-function restartCurrentLevel() {
+function restartCurrentLevel(preserveScore = gameState.currentLevel > 1) {
   gameState.isGameOver = false;
+  gameState.isLevelComplete = false;
   gameState.input.heldDirections = [];
   gameState.input.queuedDirection = null;
+  initializeIslandAdventure();
   createGardenGrid();
+  initializeFlowers();
+  initializeForestAdventure();
   initGuards();
   clearCapturePath();
   gameState.territory.capturedTileCount = 0;
-  gameState.territory.score = 0;
-  gameState.captureEffects.startedAtMs = null;
-  gameState.captureEffects.path = [];
+  if (!preserveScore) {
+    gameState.territory.score = 0;
+  }
   gameState.hud.territoryAnimation = {
     from: 0,
     to: 0,
     startedAtMs: gameState.loop.lastTimestamp,
     durationMs: gameState.hud.territoryAnimation.durationMs,
   };
+  gameState.captureEffects.startedAtMs = null;
+  gameState.captureEffects.path = [];
   if (gameState.hud.scoreAnimation) {
     gameState.hud.scoreAnimation.cancel();
     gameState.hud.scoreAnimation = null;
   }
   initPlayer();
-  updateTerritoryHud(0, 0);
+  updateLevelHud();
+  updateTerritoryHud(0, gameState.territory.score);
+  updateLevelButton();
+  hideLevelCompleteOverlay();
+  hideGameOverOverlay();
 
   const statusElement = document.getElementById("statusValue");
   if (statusElement) {
@@ -1261,6 +4646,546 @@ function restartCurrentLevel() {
   }
 
   renderScene();
+}
+
+/**
+ * Starts a new game from Level 1 and resets the cumulative score.
+ */
+function startNewGame() {
+  gameState.currentLevel = 1;
+  gameState.isGameStarted = false;
+  restartCurrentLevel(false);
+  showLevelIntroOverlay();
+}
+
+function replayCurrentLevel() {
+  restartCurrentLevel(gameState.currentLevel > 1);
+}
+
+/**
+ * Marks the current level complete and exposes progression when another level remains.
+ */
+function completeLevel() {
+  if (gameState.isGameOver || gameState.isLevelComplete) {
+    return;
+  }
+
+  const objectiveComplete = isIslandAdventure()
+    ? gameState.islandAdventure.templeRestored
+    : isAutumnForest()
+      ? gameState.forestAdventure.trees.length === FOREST_TREES.length &&
+        gameState.forestAdventure.trees.every((tree) => tree.restored)
+      : gameState.territory.capturedTileCount >= getTerritoryTargetCount();
+  if (!objectiveComplete) {
+    return;
+  }
+
+  gameState.isLevelComplete = true;
+  gameState.input.heldDirections = [];
+  gameState.input.queuedDirection = null;
+
+  const statusElement = document.getElementById("statusValue");
+  if (statusElement) {
+    statusElement.textContent =
+      gameState.currentLevel === LEVEL_CONFIG.length
+        ? "All Levels Complete"
+        : "Level Complete";
+  }
+
+  updateLevelButton();
+  showLevelCompleteOverlay();
+}
+
+/**
+ * Resets the garden for the next level while retaining the cumulative score.
+ */
+function advanceToNextLevel() {
+  if (
+    !gameState.isLevelComplete ||
+    gameState.isGameOver ||
+    gameState.currentLevel >= LEVEL_CONFIG.length
+  ) {
+    return;
+  }
+
+  gameState.currentLevel += 1;
+  gameState.isLevelComplete = false;
+  gameState.isGameOver = false;
+  gameState.isGameStarted =
+    gameState.currentLevel !== 2 &&
+    gameState.currentLevel !== 3 &&
+    gameState.currentLevel !== 4;
+  gameState.input.heldDirections = [];
+  gameState.input.queuedDirection = null;
+  initializeIslandAdventure();
+  createGardenGrid();
+  initializeFlowers();
+  initializeForestAdventure();
+  initGuards();
+  clearCapturePath();
+  gameState.territory.capturedTileCount = 0;
+  gameState.captureEffects.startedAtMs = null;
+  gameState.captureEffects.path = [];
+  gameState.hud.territoryAnimation = {
+    from: 0,
+    to: 0,
+    startedAtMs: gameState.loop.lastTimestamp,
+    durationMs: gameState.hud.territoryAnimation.durationMs,
+  };
+  if (gameState.hud.scoreAnimation) {
+    gameState.hud.scoreAnimation.cancel();
+    gameState.hud.scoreAnimation = null;
+  }
+
+  initPlayer();
+  updateLevelHud();
+  updateTerritoryHud(0, gameState.territory.score);
+  updateLevelButton();
+  hideLevelCompleteOverlay();
+  hideGameOverOverlay();
+  updateLevelTheme();
+
+  const statusElement = document.getElementById("statusValue");
+  if (statusElement) {
+    statusElement.textContent = "Ready";
+  }
+
+  if (!gameState.isGameStarted) {
+    showLevelIntroOverlay();
+  } else {
+    hideLevelIntroOverlay();
+  }
+  renderScene();
+}
+
+/**
+ * Updates the existing level briefing and progress indicator.
+ */
+function updateLevelHud() {
+  const level = LEVEL_CONFIG[gameState.currentLevel - 1];
+  const forest = isAutumnForest();
+  const island = isIslandAdventure();
+  const hudPanel = document.querySelector(".hud-panel");
+  const territoryProgress = document.querySelector(".territory-progress");
+  const sectionLabel = document.getElementById("levelSectionLabel");
+  const targetLabel = document.getElementById("levelTargetLabel");
+  const guardsLabel = document.getElementById("levelGuardsLabel");
+  const objectiveInstructions = document.getElementById("forestObjectiveInstructions");
+  const instructions = [
+    document.getElementById("instructionOne"),
+    document.getElementById("instructionTwo"),
+    document.getElementById("instructionThree"),
+    document.getElementById("instructionFour"),
+    document.getElementById("instructionFive"),
+  ];
+  const controlsText = document.getElementById("controlsText");
+  updateLevelTheme();
+  if (hudPanel) {
+    hudPanel.dataset.mode = island ? "island" : forest ? "forest" : "garden";
+  }
+  if (territoryProgress) {
+    territoryProgress.dataset.mode = island ? "island" : forest ? "forest" : "garden";
+  }
+  if (sectionLabel) {
+    sectionLabel.textContent = island ? "Tropical Island" : forest ? "Forest" : "Conservatory Wing";
+  }
+  if (targetLabel) {
+    targetLabel.textContent = island
+      ? "Water Kingdom Objective"
+      : forest
+        ? "Restoration Objective"
+        : "Capture Target";
+  }
+  if (guardsLabel) {
+    guardsLabel.textContent = island
+      ? "Island Guardians"
+      : forest
+        ? "Forest Guardians"
+        : "Patrol Threat";
+  }
+  if (objectiveInstructions) {
+    objectiveInstructions.hidden = !forest && !island;
+    objectiveInstructions.textContent = island
+      ? "Collect four water crystals, solve the three pipe gates, then enter the restored temple."
+      : "Find the three golden seeds, then press E beside each ancient tree to bring it back to life.";
+  }
+  const gardenInstructions = [
+    "Trace safe paths from the conservatory border to enclose and claim glowing botanical territory.",
+    "Complete closed loops cleanly without letting guards cross your active trail.",
+    "Touch glowing flowers for bonus points; enchanted root stones block your path.",
+    "Watch your movement noise—sound-sensitive guards react to footsteps and nearby disturbances.",
+    "Reach the target territory percentage to unlock the next greenhouse wing.",
+  ];
+  const forestInstructions = [
+    "Explore the autumn forest and gather all three magical seeds.",
+    "Approach an ancient tree with a seed and press E to restore it.",
+    "Avoid the forest guardians, moving woodland creatures, rocks, and fallen logs.",
+    "Cross the flowing stream using one of its three wooden bridges.",
+    "Restore all three ancient trees to complete the forest adventure.",
+  ];
+  const islandInstructions = [
+    "Explore the island and collect all four ancient water crystals.",
+    "Stand beside each water gate and press E to open its pipe puzzle.",
+    "Select pipes with left/right and rotate them with up/down or E until the flow connects.",
+    "Cross turquoise water only on the wooden bridges or stepping stones.",
+    "Activate all three gates, then press E beside the central temple entrance.",
+  ];
+  instructions.forEach((instruction, index) => {
+    if (instruction) {
+      instruction.textContent = forest
+        ? forestInstructions[index]
+        : island
+          ? islandInstructions[index]
+          : gardenInstructions[index];
+    }
+  });
+  if (controlsText) {
+    controlsText.textContent = forest
+      ? "Move with Arrow Keys or WASD. Collect the three glowing seeds, then press E beside each ancient tree to restore it."
+      : island
+        ? "Explore with Arrow Keys or WASD. Press E at water gates; use left/right to select pipes and up/down or E to rotate them."
+        : "Move with Arrow Keys or WASD. Enclose garden beds to capture territory and move quietly around sound-sensitive guards.";
+  }
+  const levelValue = document.getElementById("levelValue");
+  const nameElement = document.getElementById("levelNameValue");
+  const targetElement = document.getElementById("levelTargetValue");
+  const guardsElement = document.getElementById("levelGuardsValue");
+  const descriptionElement = document.getElementById("levelDescription");
+  const progressElement = document.getElementById("territoryProgress");
+  const progressFill = document.getElementById("territoryProgressFill");
+  const progressValue = document.getElementById("territoryProgressValue");
+
+  if (
+    !levelValue ||
+    !nameElement ||
+    !targetElement ||
+    !guardsElement ||
+    !descriptionElement ||
+    !progressElement ||
+    !progressFill ||
+    !progressValue
+  ) {
+    console.error("Level HUD update failed: one or more level elements were not found.");
+    return false;
+  }
+
+  gameState.hud.territoryProgress = progressElement;
+  gameState.hud.territoryProgressFill = progressFill;
+  gameState.hud.territoryProgressValue = progressValue;
+  levelValue.textContent = forest
+    ? `LEVEL ${gameState.currentLevel}`
+    : island
+      ? `LEVEL ${gameState.currentLevel}`
+      : `${gameState.currentLevel} / ${LEVEL_CONFIG.length}`;
+  nameElement.textContent = level.name;
+  targetElement.textContent = forest
+    ? "Restore all 3 ancient trees"
+    : island
+      ? "Collect 4 crystals, activate 3 gates, enter temple"
+      : `${level.territoryTarget}% Territory`;
+  guardsElement.textContent = forest
+    ? "2 Forest Guardians · watch the paths"
+    : island
+      ? "2 Island Guardians · watch the currents"
+      : `2 Guards · ${Math.round(level.guardSpeedMultiplier * 100)}% patrol speed`;
+  descriptionElement.textContent = level.description;
+  progressElement.style.setProperty(
+    "--territory-target",
+    forest || island ? "100%" : `${level.territoryTarget}%`
+  );
+  const progressHeading = document.getElementById("territoryProgressLabel");
+  if (progressHeading) {
+    progressHeading.textContent = island
+      ? "Water kingdom restoration"
+      : forest
+        ? "Forest restoration"
+        : "Garden restoration";
+  }
+  progressValue.textContent = forest
+    ? `0 / ${FOREST_TREES.length} trees restored · 0 / ${FOREST_SEED_LOCATIONS.length} seeds`
+    : island
+      ? `0 / ${ISLAND_CRYSTAL_LOCATIONS.length} crystals · 0 / ${ISLAND_GATE_CONFIG.length} water gates`
+      : `0% of ${level.territoryTarget}%`;
+  if (forest) {
+    updateForestObjectiveHud();
+    updateForestInteractionPrompt();
+  }
+  if (island) {
+    updateIslandAdventureHud();
+    updateIslandInteractionPrompt();
+  }
+  return true;
+}
+
+/**
+ * Shows the frozen-level celebration with final score and captured territory.
+ */
+function showLevelCompleteOverlay() {
+  const overlay = document.getElementById("levelCompleteOverlay");
+  const title = document.getElementById("levelCompleteTitle");
+  const eyebrow = document.getElementById("levelCompleteEyebrow");
+  const message = document.getElementById("levelCompleteMessage");
+  const score = document.getElementById("completionScore");
+  const territory = document.getElementById("completionTerritory");
+  const territoryLabel = document.getElementById("completionTerritoryLabel");
+  const nextButton = document.getElementById("completionNextBtn");
+  const finalLevel = gameState.currentLevel === LEVEL_CONFIG.length;
+
+  if (!overlay || !title || !eyebrow || !message || !score || !territory || !territoryLabel || !nextButton) {
+    console.error("Level completion display failed: one or more overlay elements were not found.");
+    return;
+  }
+
+  title.textContent = finalLevel
+    ? "ALL LEVELS COMPLETE"
+    : gameState.currentLevel === 2
+      ? "ENCHANTED GARDEN COMPLETED!"
+      : gameState.currentLevel === 3
+        ? "FOREST RESTORED!"
+        : gameState.currentLevel === 4
+          ? "THE WATER KINGDOM RESTORED!"
+          : `LEVEL ${gameState.currentLevel} COMPLETE`;
+  eyebrow.textContent = finalLevel
+    ? "THE CONSERVATORY FLOURISHES"
+    : gameState.currentLevel === 2
+      ? "THE MOONBLOOM SANCTUARY IS RESTORED"
+      : gameState.currentLevel === 3
+        ? "THE LOST TREE SPIRITS HAVE AWAKENED"
+        : gameState.currentLevel === 4
+          ? "THE ISLAND WATERS FLOW AGAIN"
+          : "A GARDEN RESTORED";
+  message.textContent =
+    gameState.currentLevel === 1
+      ? "Your careful survey has helped the Beginner Garden flourish."
+      : gameState.currentLevel === 3
+        ? "The three ancient trees bloom again, and the autumn forest is full of life."
+        : gameState.currentLevel === 4
+          ? "Four water crystals and three restored gates have awakened the ancient temple."
+          : `${LEVEL_CONFIG[gameState.currentLevel - 1].name} has been restored.`;
+  score.textContent = String(gameState.territory.score);
+  territoryLabel.textContent = gameState.currentLevel === 4
+    ? "KINGDOM OBJECTIVES"
+    : gameState.currentLevel === 3
+      ? "TREES RESTORED"
+    : "TERRITORY CAPTURED";
+  territory.textContent = gameState.currentLevel === 4
+    ? `${ISLAND_CRYSTAL_LOCATIONS.length} CRYSTALS · ${ISLAND_GATE_CONFIG.length} GATES`
+    : gameState.currentLevel === 3
+      ? `${FOREST_TREES.length} / ${FOREST_TREES.length}`
+      : formatTerritoryPercentage(
+          (gameState.territory.capturedTileCount / TOTAL_CAPTURABLE_TILES) * 100
+        );
+  nextButton.textContent = finalLevel ? "ALL LEVELS COMPLETE" : "NEXT LEVEL";
+  nextButton.disabled = finalLevel;
+  overlay.dataset.theme = isIslandAdventure()
+    ? "island"
+    : isAutumnForest()
+      ? "autumn"
+      : isEnchantedGarden()
+        ? "enchanted"
+        : "conservatory";
+  overlay.hidden = false;
+  hideGameOverOverlay();
+  nextButton.focus();
+}
+
+/**
+ * Hides the level-complete dialog before starting or restarting a level.
+ */
+function hideLevelCompleteOverlay() {
+  const overlay = document.getElementById("levelCompleteOverlay");
+  if (overlay) {
+    overlay.hidden = true;
+  }
+}
+
+function hideLevelIntroOverlay() {
+  const overlay = document.getElementById("levelIntroOverlay");
+  if (overlay) {
+    overlay.hidden = true;
+  }
+}
+
+function hideGameOverOverlay() {
+  const overlay = document.getElementById("gameOverOverlay");
+  if (overlay) {
+    overlay.hidden = true;
+  }
+}
+
+/**
+ * Reveals the active level briefing until the player chooses to begin.
+ */
+function showLevelIntroOverlay() {
+  const overlay = document.getElementById("levelIntroOverlay");
+  if (!overlay) {
+    console.error("Level introduction failed: #levelIntroOverlay element not found.");
+    return;
+  }
+  const title = document.getElementById("levelIntroTitle");
+  const subtitle = document.getElementById("levelIntroSubtitle");
+  const message = document.getElementById("levelIntroMessage");
+  const eyebrow = document.getElementById("levelIntroEyebrow");
+  const target = document.getElementById("introTargetValue");
+  const patrol = document.getElementById("introPatrolValue");
+  const targetLabel = document.getElementById("introTargetLabel");
+  const patrolLabel = document.getElementById("introPatrolLabel");
+  const controls = document.getElementById("introControls");
+  const beginButton = document.getElementById("beginLevelBtn");
+  const level = LEVEL_CONFIG[gameState.currentLevel - 1];
+  const enchanted = isEnchantedGarden();
+  const forest = isAutumnForest();
+  const island = isIslandAdventure();
+  updateLevelTheme();
+  overlay.dataset.theme = island
+    ? "island"
+    : forest
+      ? "autumn"
+      : enchanted
+        ? "enchanted"
+        : "conservatory";
+  if (title) {
+    title.textContent = forest
+      ? "LEVEL 3 - THE LOST TREE SPIRITS"
+      : island
+        ? "LEVEL 4 - THE LOST WATER KINGDOM"
+        : enchanted
+          ? "LEVEL 2 - ENCHANTED GARDEN"
+          : "LEVEL 1";
+  }
+  if (subtitle) {
+    subtitle.textContent = forest
+      ? "THE MAGICAL AUTUMN FOREST"
+      : island
+        ? "A MAGICAL TROPICAL ISLAND ADVENTURE"
+        : enchanted
+          ? "Enter the magical world of glowing plants"
+          : "BEGINNER GARDEN";
+  }
+  if (message) {
+    message.textContent = level.description;
+  }
+  if (eyebrow) {
+    eyebrow.textContent = forest
+      ? "THE LOST TREE SPIRITS ARE WAITING"
+      : island
+        ? "THE WATER KINGDOM NEEDS YOU"
+        : enchanted
+          ? "A MOONLIT SANCTUARY AWAITS"
+          : "YOUR BOTANICAL ADVENTURE BEGINS";
+  }
+  if (target) {
+    target.textContent = island
+      ? `${ISLAND_CRYSTAL_LOCATIONS.length}`
+      : forest
+        ? `${FOREST_SEED_LOCATIONS.length}`
+        : `${level.territoryTarget}%`;
+  }
+  if (patrol) {
+    patrol.textContent = island
+      ? `${ISLAND_GATE_CONFIG.length}`
+      : forest
+        ? `${FOREST_TREES.length}`
+        : `${Math.round(level.guardSpeedMultiplier * 100)}%`;
+  }
+  if (targetLabel) {
+    targetLabel.textContent = island
+      ? "WATER CRYSTALS"
+      : forest
+        ? "MAGICAL SEEDS"
+        : "GARDEN TARGET";
+  }
+  if (patrolLabel) {
+    patrolLabel.textContent = island
+      ? "ANCIENT GATES"
+      : forest
+        ? "TREES TO RESTORE"
+        : "GUARD PATROLS";
+  }
+  if (controls) {
+    controls.innerHTML = island
+      ? "Explore with <kbd>ARROWS</kbd> or <kbd>WASD</kbd> · tune pipes with <kbd>E</kbd>"
+      : forest
+        ? "Move with <kbd>ARROWS</kbd> or <kbd>WASD</kbd> · restore trees with <kbd>E</kbd>"
+        : "Move with <kbd>ARROWS</kbd> or <kbd>WASD</kbd>";
+  }
+  if (beginButton) {
+    beginButton.textContent = forest
+      ? "ENTER THE FOREST"
+      : island
+        ? "SAIL TO THE ISLAND"
+        : enchanted
+          ? "START LEVEL"
+          : "ENTER THE GARDEN";
+  }
+  overlay.hidden = false;
+  if (beginButton) {
+    beginButton.focus();
+  }
+}
+
+/**
+ * Starts the current level after the introductory briefing.
+ */
+function beginCurrentLevel() {
+  if (gameState.isGameStarted) {
+    return;
+  }
+  gameState.isGameStarted = true;
+  hideLevelIntroOverlay();
+  const statusElement = document.getElementById("statusValue");
+  if (statusElement) {
+    statusElement.textContent = "Ready";
+  }
+  gameState.canvas.focus();
+}
+
+/**
+ * Updates the existing Start Game control for new games and progression.
+ */
+function updateLevelButton() {
+  const startButton = document.getElementById("startBtn");
+  if (!startButton) {
+    console.error("Level progression failed: #startBtn element not found.");
+    return;
+  }
+
+  const finalLevelComplete =
+    gameState.isLevelComplete &&
+    gameState.currentLevel === LEVEL_CONFIG.length;
+  startButton.textContent = gameState.isLevelComplete
+    ? finalLevelComplete
+      ? "NEW GAME"
+      : "NEXT LEVEL"
+    : "Start Game";
+  startButton.setAttribute(
+    "aria-label",
+    gameState.isLevelComplete
+      ? finalLevelComplete
+        ? "Start a New Game"
+        : "Next Level"
+      : "Start Game"
+  );
+  startButton.disabled = false;
+}
+
+/**
+ * Routes the existing primary button to a new game or the next level.
+ */
+function handleStartButtonClick() {
+  if (!gameState.isGameStarted) {
+    beginCurrentLevel();
+    return;
+  }
+
+  if (
+    !gameState.isLevelComplete ||
+    gameState.currentLevel === LEVEL_CONFIG.length
+  ) {
+    startNewGame();
+  } else {
+    advanceToNextLevel();
+  }
 }
 
 /**
@@ -1402,7 +5327,7 @@ function completeCapturePath(endCol, endRow) {
   for (const { col, row } of [...points, ...enclosedTiles]) {
     const tile = gameState.gardenGrid[row][col];
     if (!tile.isCaptured) {
-      newlyCapturedTiles.set(`${col},${row}`, tile);
+      newlyCapturedTiles.set(`${col},${row}`, { col, row, tile });
     }
   }
 
@@ -1411,14 +5336,22 @@ function completeCapturePath(endCol, endRow) {
   }
 
   const newlyCapturedCount = newlyCapturedTiles.size;
-  const capturedTileCount = gameState.territory.capturedTileCount + newlyCapturedCount;
+  const newlyCapturedAreaCount = [...newlyCapturedTiles.values()].filter(
+    ({ col, row }) =>
+      col > 0 &&
+      col < GAME_CONFIG.grid.cols - 1 &&
+      row > 0 &&
+      row < GAME_CONFIG.grid.rows - 1
+  ).length;
+  const capturedTileCount =
+    gameState.territory.capturedTileCount + newlyCapturedAreaCount;
   const score = gameState.territory.score + newlyCapturedCount;
   if (!updateTerritoryHud(capturedTileCount, score)) {
     return false;
   }
 
   const capturedAtMs = gameState.loop.lastTimestamp;
-  for (const tile of newlyCapturedTiles.values()) {
+  for (const { tile } of newlyCapturedTiles.values()) {
     tile.isCaptured = true;
     tile.isSafe = true;
     tile.capturedAtMs = capturedAtMs;
@@ -1428,6 +5361,9 @@ function completeCapturePath(endCol, endRow) {
   gameState.territory.score = score;
   gameState.captureEffects.startedAtMs = capturedAtMs;
   gameState.captureEffects.path = route;
+  if (capturedTileCount >= getTerritoryTargetCount()) {
+    completeLevel();
+  }
   return true;
 }
 
@@ -1440,13 +5376,21 @@ function completeCapturePath(endCol, endRow) {
 function updateTerritoryHud(capturedTileCount, score) {
   const scoreElement = document.getElementById("scoreValue");
   const territoryElement = document.getElementById("territoryValue");
-  if (!scoreElement || !territoryElement) {
-    console.error("Territory HUD update failed: #scoreValue or #territoryValue not found.");
+  if (
+    !scoreElement ||
+    !territoryElement ||
+    !gameState.hud.territoryProgress ||
+    !gameState.hud.territoryProgressFill ||
+    !gameState.hud.territoryProgressValue
+  ) {
+    console.error("Territory HUD update failed: one or more HUD elements were not found.");
     return false;
   }
 
-  const totalTiles = GAME_CONFIG.grid.cols * GAME_CONFIG.grid.rows;
-  const percentage = (capturedTileCount / totalTiles) * 100;
+  const percentage = Math.min(
+    100,
+    (capturedTileCount / TOTAL_CAPTURABLE_TILES) * 100
+  );
   const timestamp = gameState.loop.lastTimestamp;
   const currentPercentage = getAnimatedTerritoryPercentage(timestamp);
   const previousScore = gameState.territory.score;
@@ -1461,6 +5405,17 @@ function updateTerritoryHud(capturedTileCount, score) {
     durationMs: gameState.hud.territoryAnimation.durationMs,
   };
   territoryElement.textContent = currentTerritoryText;
+  updateTerritoryProgressBar(
+    isIslandAdventure()
+      ? ((gameState.islandAdventure.crystalsCollected +
+          gameState.islandAdventure.gates.filter((gate) => gate.activated).length) /
+          (ISLAND_CRYSTAL_LOCATIONS.length + ISLAND_GATE_CONFIG.length)) *
+        100
+      : isAutumnForest()
+        ? (gameState.forestAdventure.trees.filter((tree) => tree.restored).length /
+            FOREST_TREES.length) * 100
+        : percentage
+  );
 
   if (score > previousScore && typeof scoreElement.animate === "function") {
     if (gameState.hud.scoreAnimation) {
@@ -1492,8 +5447,81 @@ function updateTerritoryPercentage(timestamp) {
     return;
   }
 
+  if (isAutumnForest() || isIslandAdventure()) {
+    territoryElement.textContent = "—";
+    return;
+  }
+
   const percentage = getAnimatedTerritoryPercentage(timestamp);
   territoryElement.textContent = formatTerritoryPercentage(percentage);
+  updateTerritoryProgressBar(percentage);
+}
+
+/**
+ * Synchronizes the visual and accessible territory progress indicator.
+ * @param {number} percentage
+ */
+function updateTerritoryProgressBar(percentage) {
+  const { territoryProgress, territoryProgressFill, territoryProgressValue } =
+    gameState.hud;
+  if (!territoryProgress || !territoryProgressFill || !territoryProgressValue) {
+    return;
+  }
+
+  const boundedPercentage = Math.min(100, Math.max(0, percentage));
+  const formattedPercentage = formatTerritoryPercentage(boundedPercentage);
+  if (isAutumnForest()) {
+    const restoredCount = gameState.forestAdventure.trees.filter(
+      (tree) => tree.restored
+    ).length;
+    territoryProgressFill.style.width = `${(restoredCount / FOREST_TREES.length) * 100}%`;
+    territoryProgress.setAttribute("aria-valuemax", String(FOREST_TREES.length));
+    territoryProgress.setAttribute("aria-valuenow", String(restoredCount));
+    territoryProgress.setAttribute(
+      "aria-valuetext",
+      `${restoredCount} of ${FOREST_TREES.length} ancient trees restored`
+    );
+    if (territoryProgressValue) {
+      territoryProgressValue.textContent =
+        `${restoredCount} / ${FOREST_TREES.length} trees restored · ` +
+        `${gameState.forestAdventure.seedsCollected} / ${FOREST_SEED_LOCATIONS.length} seeds`;
+    }
+    return;
+  }
+
+  if (isIslandAdventure()) {
+    const crystalsCollected = gameState.islandAdventure.crystalsCollected;
+    const gatesActivated = gameState.islandAdventure.gates.filter(
+      (gate) => gate.activated
+    ).length;
+    const totalObjectives =
+      ISLAND_CRYSTAL_LOCATIONS.length + ISLAND_GATE_CONFIG.length;
+    const completedObjectives = crystalsCollected + gatesActivated;
+    territoryProgressFill.style.width =
+      `${(completedObjectives / totalObjectives) * 100}%`;
+    territoryProgress.setAttribute("aria-valuemax", String(totalObjectives));
+    territoryProgress.setAttribute("aria-valuenow", String(completedObjectives));
+    territoryProgress.setAttribute(
+      "aria-valuetext",
+      `${crystalsCollected} of ${ISLAND_CRYSTAL_LOCATIONS.length} crystals collected; ` +
+        `${gatesActivated} of ${ISLAND_GATE_CONFIG.length} water gates activated`
+    );
+    territoryProgressValue.textContent =
+      `${crystalsCollected} / ${ISLAND_CRYSTAL_LOCATIONS.length} crystals · ` +
+      `${gatesActivated} / ${ISLAND_GATE_CONFIG.length} water gates`;
+    return;
+  }
+
+  territoryProgress.setAttribute("aria-valuemax", "100");
+  const targetPercentage = LEVEL_CONFIG[gameState.currentLevel - 1].territoryTarget;
+  territoryProgressFill.style.width = `${boundedPercentage}%`;
+  territoryProgress.setAttribute("aria-valuenow", String(Math.round(boundedPercentage)));
+  territoryProgress.setAttribute(
+    "aria-valuetext",
+    `${formattedPercentage} captured; ${targetPercentage}% target`
+  );
+  territoryProgressValue.textContent =
+    `${formattedPercentage} of ${targetPercentage}%`;
 }
 
 /**
@@ -1537,6 +5565,10 @@ function clearCapturePath() {
  * @param {number} row
  */
 function recordCapturePathTile(col, row) {
+  if (isAutumnForest() || isIslandAdventure()) {
+    return;
+  }
+
   const { capturePath } = gameState;
   if (!capturePath.isActive) {
     return;
@@ -1560,13 +5592,538 @@ function recordCapturePathTile(col, row) {
 }
 
 /**
+ * Returns the nearest unrestored tree the player can reach from an adjacent tile.
+ * @returns {object|null}
+ */
+function getNearbyForestTree() {
+  const { player } = gameState;
+  return gameState.forestAdventure.trees.find(
+    (tree) =>
+      !tree.restored &&
+      Math.abs(tree.col - player.col) <= 1 &&
+      Math.abs(tree.row - player.row) <= 1
+  ) || null;
+}
+
+/**
+ * Updates the contextual woodland prompt and keeps the HUD's objective hint current.
+ */
+function updateForestInteractionPrompt() {
+  const prompt = document.getElementById("forestInteractionPrompt");
+  if (!prompt) {
+    return;
+  }
+  if (!isAutumnForest()) {
+    prompt.hidden = true;
+    return;
+  }
+
+  const tree = getNearbyForestTree();
+  let message = "";
+  if (tree && gameState.forestAdventure.seedsAvailable > 0) {
+    message = `PRESS E TO RESTORE — ${tree.name}`;
+  } else if (tree) {
+    message = `Find a magical seed to restore ${tree.name}.`;
+  } else if (gameState.forestAdventure.seedsAvailable > 0) {
+    message = "Find an ancient tree, then press E to plant a seed.";
+  } else if (
+    gameState.forestAdventure.seedsCollected <
+    FOREST_SEED_LOCATIONS.length
+  ) {
+    message = "Explore the forest and collect the glowing magical seeds.";
+  } else {
+    message = "All seeds found. Visit the ancient trees and press E to restore them.";
+  }
+
+  prompt.hidden = false;
+  if (prompt.textContent !== message) {
+    prompt.textContent = message;
+  }
+}
+
+function getNearbyIslandGate() {
+  const { player } = gameState;
+  return gameState.islandAdventure.gates.find(
+    (gate) =>
+      !gate.activated &&
+      Math.abs(gate.consoleCol - player.col) +
+        Math.abs(gate.consoleRow - player.row) <=
+        1
+  ) || null;
+}
+
+function isNearIslandTemple() {
+  const { player } = gameState;
+  return Math.abs(15 - player.col) + Math.abs(6 - player.row) <= 1;
+}
+
+function updateIslandInteractionPrompt() {
+  const prompt = document.getElementById("forestInteractionPrompt");
+  if (!prompt) {
+    return;
+  }
+  if (!isIslandAdventure()) {
+    if (!isAutumnForest()) {
+      prompt.hidden = true;
+    }
+    return;
+  }
+
+  const island = gameState.islandAdventure;
+  let message;
+  if (island.activeGateIndex !== null) {
+    message = "← / → SELECT PIPE · ↑ / ↓ OR E ROTATE · ESC CLOSE";
+  } else if (isNearIslandTemple()) {
+    message = isIslandTempleUnlocked()
+      ? "PRESS E TO ENTER THE ANCIENT TEMPLE"
+      : "The temple needs all 4 crystals and all 3 water gates.";
+  } else {
+    const gate = getNearbyIslandGate();
+    if (gate) {
+      message = `PRESS E TO TUNE THE ${gate.name.toUpperCase()}`;
+    } else if (island.crystalsCollected < ISLAND_CRYSTAL_LOCATIONS.length) {
+      message = `Explore the island for water crystals · ${island.crystalsCollected}/${ISLAND_CRYSTAL_LOCATIONS.length} found.`;
+    } else {
+      const gates = island.gates.filter((item) => item.activated).length;
+      message = gates < ISLAND_GATE_CONFIG.length
+        ? `All crystals found. Activate the remaining ${ISLAND_GATE_CONFIG.length - gates} water gate${ISLAND_GATE_CONFIG.length - gates === 1 ? "" : "s"}.`
+        : "All gates flow. Return to the central temple.";
+    }
+  }
+
+  prompt.hidden = false;
+  if (prompt.textContent !== message) {
+    prompt.textContent = message;
+  }
+}
+
+function handleIslandInteraction() {
+  const island = gameState.islandAdventure;
+  if (island.activeGateIndex !== null) {
+    return rotateSelectedIslandPipe();
+  }
+
+  const gate = getNearbyIslandGate();
+  if (gate) {
+    island.activeGateIndex = island.gates.indexOf(gate);
+    island.selectedPipeIndex = 0;
+    island.announcementElement.textContent =
+      `${gate.name}: line up all three pipes horizontally to connect the source.`;
+    updateIslandInteractionPrompt();
+    renderScene();
+    return true;
+  }
+
+  if (isNearIslandTemple()) {
+    if (!isIslandTempleUnlocked()) {
+      island.notice = {
+        x: gameState.gridBounds.offsetX + 15.5 * GAME_CONFIG.grid.tileSize,
+        y: gameState.gridBounds.offsetY + 5.2 * GAME_CONFIG.grid.tileSize,
+        text: "The temple needs 4 crystals and 3 flowing gates",
+        startedAtMs: gameState.loop.lastTimestamp,
+      };
+      return true;
+    }
+
+    const dx = 15 - gameState.player.col;
+    const dy = 6 - gameState.player.row;
+    if (dx === 0 && dy === 0) {
+      return startIslandTempleRestoration();
+    }
+    const direction = dx !== 0
+      ? { dx: Math.sign(dx), dy: 0, name: dx > 0 ? "right" : "left" }
+      : { dx: 0, dy: Math.sign(dy), name: dy > 0 ? "down" : "up" };
+    return tryStartPlayerStep(direction);
+  }
+  updateIslandInteractionPrompt();
+  return false;
+}
+
+function handleIslandPuzzleKey(event) {
+  const island = gameState.islandAdventure;
+  if (island.activeGateIndex === null) {
+    return false;
+  }
+  const key = event.key.toLowerCase();
+  if (key === "escape") {
+    island.activeGateIndex = null;
+    gameState.input.heldDirections = [];
+    gameState.input.queuedDirection = null;
+    updateIslandInteractionPrompt();
+    renderScene();
+    event.preventDefault();
+    return true;
+  }
+
+  const gate = island.gates[island.activeGateIndex];
+  if (!gate) {
+    island.activeGateIndex = null;
+    updateIslandInteractionPrompt();
+    return true;
+  }
+  if (key === "arrowleft" || key === "a") {
+    island.selectedPipeIndex =
+      (island.selectedPipeIndex + gate.rotations.length - 1) %
+      gate.rotations.length;
+  } else if (key === "arrowright" || key === "d") {
+    island.selectedPipeIndex =
+      (island.selectedPipeIndex + 1) % gate.rotations.length;
+  } else if (key === "arrowup" || key === "w") {
+    rotateSelectedIslandPipe(1);
+  } else if (key === "arrowdown" || key === "s") {
+    rotateSelectedIslandPipe(-1);
+  } else {
+    return false;
+  }
+  event.preventDefault();
+  renderScene();
+  return true;
+}
+
+function spawnIslandParticles(x, y, count, colors) {
+  const now = gameState.loop.lastTimestamp;
+  gameState.islandAdventure.effects.push(
+    ...Array.from({ length: count }, (_, index) => {
+      const angle = (Math.PI * 2 * index) / count;
+      const speed = 12 + (index % 4) * 4;
+      return {
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 9,
+        color: colors[index % colors.length],
+        startedAtMs: now,
+        durationMs: 1100 + (index % 3) * 180,
+      };
+    })
+  );
+}
+
+function collectIslandCrystalAtTile(col, row) {
+  if (!isIslandAdventure()) {
+    return false;
+  }
+  const crystal = gameState.islandAdventure.crystals.find(
+    (item) => !item.collected && item.col === col && item.row === row
+  );
+  if (!crystal) {
+    return false;
+  }
+
+  const score = gameState.territory.score + 200;
+  if (!updateTerritoryHud(gameState.territory.capturedTileCount, score)) {
+    return false;
+  }
+  crystal.collected = true;
+  gameState.islandAdventure.crystalsCollected += 1;
+  gameState.territory.score = score;
+  const x = gameState.gridBounds.offsetX + col * GAME_CONFIG.grid.tileSize +
+    GAME_CONFIG.grid.tileSize / 2;
+  const y = gameState.gridBounds.offsetY + row * GAME_CONFIG.grid.tileSize +
+    GAME_CONFIG.grid.tileSize / 2;
+  gameState.islandAdventure.notice = {
+    x,
+    y,
+    text: `${crystal.name} collected! +200`,
+    startedAtMs: gameState.loop.lastTimestamp,
+  };
+  spawnIslandParticles(x, y, 18, [crystal.color, "#fff0a3", "#7ff0db", "#ffe4c1"]);
+  gameState.islandAdventure.announcementElement.textContent =
+    `${crystal.name} collected. ${gameState.islandAdventure.crystalsCollected} of 4 water crystals found.`;
+  updateIslandAdventureHud();
+  updateIslandInteractionPrompt();
+  return true;
+}
+
+function rotateSelectedIslandPipe(amount = 1) {
+  const island = gameState.islandAdventure;
+  const gate = island.gates[island.activeGateIndex];
+  if (!gate) {
+    island.activeGateIndex = null;
+    updateIslandInteractionPrompt();
+    return false;
+  }
+  const index = island.selectedPipeIndex;
+  gate.rotations[index] = (gate.rotations[index] + amount + 4) % 4;
+  if (gate.rotations.every((rotation) => rotation % 2 === 1)) {
+    const score = gameState.territory.score + 250;
+    if (!updateTerritoryHud(gameState.territory.capturedTileCount, score)) {
+      return false;
+    }
+    gate.activated = true;
+    island.activeGateIndex = null;
+    gameState.territory.score = score;
+    refreshIslandObstacleGrid();
+    const x = gameState.gridBounds.offsetX + gate.col * GAME_CONFIG.grid.tileSize +
+      GAME_CONFIG.grid.tileSize / 2;
+    const y = getIslandRiverCenterY(x);
+    gameState.islandAdventure.notice = {
+      x,
+      y,
+      text: `${gate.name} restored! +250`,
+      startedAtMs: gameState.loop.lastTimestamp,
+    };
+    spawnIslandParticles(x, y, 24, ["#7df4dc", "#ffe08a", "#f7fff0", "#70d7ef"]);
+    island.announcementElement.textContent =
+      `${gate.name} activated. ${island.gates.filter((item) => item.activated).length} of 3 water gates now flow.`;
+    updateIslandAdventureHud();
+  }
+  updateIslandInteractionPrompt();
+  renderScene();
+  return true;
+}
+
+function startIslandTempleRestoration() {
+  const island = gameState.islandAdventure;
+  if (
+    !isIslandAdventure() ||
+    !gameState.isGameStarted ||
+    gameState.isGameOver ||
+    gameState.isLevelComplete ||
+    island.templeRestorationStartedAtMs !== null ||
+    !isIslandTempleUnlocked() ||
+    gameState.player.col !== 15 ||
+    gameState.player.row !== 6
+  ) {
+    return false;
+  }
+  island.templeRestorationStartedAtMs = gameState.loop.lastTimestamp;
+  gameState.input.heldDirections = [];
+  gameState.input.queuedDirection = null;
+  island.announcementElement.textContent =
+    "The four crystals awaken the Water Kingdom temple!";
+  spawnIslandParticles(
+    gameState.gridBounds.offsetX + 15.5 * GAME_CONFIG.grid.tileSize,
+    gameState.gridBounds.offsetY + 4.5 * GAME_CONFIG.grid.tileSize,
+    36,
+    ["#fff0a3", "#48e0d1", "#77d9f4", "#ffae91"]
+  );
+  updateIslandInteractionPrompt();
+  return true;
+}
+
+function updateIslandAdventure(timestamp) {
+  const island = gameState.islandAdventure;
+  island.effects = island.effects.filter(
+    (effect) => timestamp - effect.startedAtMs < effect.durationMs
+  );
+  if (island.notice && timestamp - island.notice.startedAtMs >= 1400) {
+    island.notice = null;
+  }
+  if (
+    island.templeRestorationStartedAtMs !== null &&
+    !island.templeRestored &&
+    timestamp - island.templeRestorationStartedAtMs >= 1800
+  ) {
+    island.templeRestored = true;
+    const score = gameState.territory.score + 500;
+    if (!updateTerritoryHud(gameState.territory.capturedTileCount, score)) {
+      island.templeRestored = false;
+      return;
+    }
+    gameState.territory.score = score;
+    island.announcementElement.textContent =
+      "The Water Kingdom has been restored. The island shines with life!";
+    spawnIslandParticles(
+      gameState.gridBounds.offsetX + 15.5 * GAME_CONFIG.grid.tileSize,
+      gameState.gridBounds.offsetY + 4.5 * GAME_CONFIG.grid.tileSize,
+      64,
+      ["#fff0a3", "#48e0d1", "#77d9f4", "#ffae91"]
+    );
+    completeLevel();
+  }
+}
+
+function updateIslandCreatures(deltaMs) {
+  for (const creature of gameState.islandAdventure.creatures) {
+    creature.phase += deltaMs * 0.004;
+    creature.moveElapsedMs += deltaMs;
+    const progress = Math.min(1, creature.moveElapsedMs / creature.stepDurationMs);
+    const eased = progress * progress * (3 - 2 * progress);
+    const current = creature.route[creature.routeIndex];
+    const next = creature.route[(creature.routeIndex + 1) % creature.route.length];
+    creature.visualCol = current.col + (next.col - current.col) * eased;
+    creature.visualRow = current.row + (next.row - current.row) * eased;
+    if (progress >= 1) {
+      creature.routeIndex = (creature.routeIndex + 1) % creature.route.length;
+      const destination = creature.route[creature.routeIndex];
+      creature.col = destination.col;
+      creature.row = destination.row;
+      creature.visualCol = destination.col;
+      creature.visualRow = destination.row;
+      creature.moveElapsedMs = 0;
+    }
+  }
+}
+
+function isIslandCreatureAtTile(col, row) {
+  return gameState.islandAdventure.creatures.some(
+    (creature) =>
+      Math.round(creature.visualCol) === col &&
+      Math.round(creature.visualRow) === row
+  );
+}
+
+/**
+ * Emits a short warm particle burst at a seed or restored tree.
+ * @param {number} x
+ * @param {number} y
+ * @param {number} count
+ * @param {string[]} colors
+ */
+function spawnForestParticles(x, y, count, colors) {
+  const now = gameState.loop.lastTimestamp;
+  gameState.forestAdventure.effects.push(
+    ...Array.from({ length: count }, (_, index) => {
+      const angle = (Math.PI * 2 * index) / count;
+      const speed = 10 + (index % 4) * 4;
+      return {
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 7,
+        color: colors[index % colors.length],
+        startedAtMs: now,
+        durationMs: 1200 + (index % 3) * 150,
+      };
+    })
+  );
+}
+
+/**
+ * Collects a seed once and awards its score bonus.
+ * @param {number} col
+ * @param {number} row
+ * @returns {boolean} Whether a seed was collected.
+ */
+function collectForestSeedAtTile(col, row) {
+  if (!isAutumnForest()) {
+    return false;
+  }
+  const seed = gameState.forestAdventure.seeds.find(
+    (item) => !item.collected && item.col === col && item.row === row
+  );
+  if (!seed) {
+    return false;
+  }
+
+  const score = gameState.territory.score + 150;
+  if (!updateTerritoryHud(gameState.territory.capturedTileCount, score)) {
+    return false;
+  }
+
+  seed.collected = true;
+  gameState.forestAdventure.seedsCollected += 1;
+  gameState.forestAdventure.seedsAvailable += 1;
+  gameState.territory.score = score;
+  updateForestObjectiveHud();
+
+  const x = gameState.gridBounds.offsetX + col * GAME_CONFIG.grid.tileSize +
+    GAME_CONFIG.grid.tileSize / 2;
+  const y = gameState.gridBounds.offsetY + row * GAME_CONFIG.grid.tileSize +
+    GAME_CONFIG.grid.tileSize / 2;
+  gameState.forestAdventure.notice = {
+    x,
+    y,
+    text: `${seed.name} found! +150`,
+    startedAtMs: gameState.loop.lastTimestamp,
+  };
+  spawnForestParticles(x, y, 14, ["#ffe29a", "#e7a24f", "#fff2ca", "#b8ca79"]);
+  gameState.forestAdventure.announcementElement.textContent =
+    `${seed.name} collected. ${gameState.forestAdventure.seedsCollected} of 3 seeds found.`;
+  updateForestInteractionPrompt();
+  return true;
+}
+
+/**
+ * Plants one collected seed beside an ancient tree when the player presses E.
+ * @returns {boolean} Whether a tree was restored.
+ */
+function restoreNearbyForestTree() {
+  if (
+    !isAutumnForest() ||
+    !gameState.isGameStarted ||
+    gameState.isGameOver ||
+    gameState.isLevelComplete
+  ) {
+    return false;
+  }
+
+  const tree = getNearbyForestTree();
+  if (!tree) {
+    return false;
+  }
+  if (gameState.forestAdventure.seedsAvailable < 1) {
+    updateForestInteractionPrompt();
+    return false;
+  }
+
+  const score = gameState.territory.score + 250;
+  if (!updateTerritoryHud(gameState.territory.capturedTileCount, score)) {
+    return false;
+  }
+
+  tree.restored = true;
+  tree.restoredAtMs = gameState.loop.lastTimestamp;
+  gameState.forestAdventure.seedsAvailable -= 1;
+  gameState.territory.score = score;
+  updateForestObjectiveHud();
+
+  const x = gameState.gridBounds.offsetX + tree.col * GAME_CONFIG.grid.tileSize +
+    GAME_CONFIG.grid.tileSize / 2;
+  const y = gameState.gridBounds.offsetY + tree.row * GAME_CONFIG.grid.tileSize +
+    GAME_CONFIG.grid.tileSize / 2 - 20;
+  spawnForestParticles(
+    x,
+    y,
+    28,
+    ["#f3c764", "#dd7747", "#b9d17a", "#f7e7b6", "#9fd29a"]
+  );
+  gameState.forestAdventure.notice = {
+    x,
+    y,
+    text: `${tree.name} restored! +250`,
+    startedAtMs: gameState.loop.lastTimestamp,
+  };
+  gameState.forestAdventure.announcementElement.textContent =
+    `${tree.name} restored. ${gameState.forestAdventure.trees.filter((item) => item.restored).length} of 3 trees restored.`;
+  updateForestInteractionPrompt();
+
+  if (
+    gameState.forestAdventure.trees.length === FOREST_TREES.length &&
+    gameState.forestAdventure.trees.every((item) => item.restored)
+  ) {
+    completeLevel();
+  }
+  return true;
+}
+
+/**
+ * Blocks movement into a woodland creature's current grid cell.
+ * @param {number} col
+ * @param {number} row
+ * @returns {boolean}
+ */
+function isForestCreatureAtTile(col, row) {
+  return gameState.forestAdventure.creatures.some(
+    (creature) =>
+      Math.round(creature.visualCol) === col &&
+      Math.round(creature.visualRow) === row
+  );
+}
+
+/**
  * Attempts to start a smooth step to an adjacent tile in the given direction.
  * @param {{dx: number, dy: number, name: string}} direction
  * @returns {boolean} True if movement began, false if blocked by grid boundary.
  */
 function tryStartPlayerStep(direction) {
   const { player } = gameState;
-  if (!direction || player.isMoving) {
+  if (
+    !direction ||
+    player.isMoving ||
+    (isIslandAdventure() && gameState.islandAdventure.activeGateIndex !== null)
+  ) {
     return false;
   }
 
@@ -1577,6 +6134,15 @@ function tryStartPlayerStep(direction) {
   const nextRow = player.row + direction.dy;
 
   if (!isWithinGrid(nextCol, nextRow)) {
+    return false;
+  }
+  if (gameState.gardenGrid[nextRow][nextCol].isObstacle) {
+    return false;
+  }
+  if (isAutumnForest() && isForestCreatureAtTile(nextCol, nextRow)) {
+    return false;
+  }
+  if (isIslandAdventure() && isIslandCreatureAtTile(nextCol, nextRow)) {
     return false;
   }
 
@@ -1591,6 +6157,8 @@ function tryStartPlayerStep(direction) {
   }
 
   if (
+    !isAutumnForest() &&
+    !isIslandAdventure() &&
     !capturePath.isActive &&
     isSafeGardenTile(player.col, player.row) &&
     !destinationIsSafe
@@ -1630,6 +6198,16 @@ function updatePlayer(deltaMs) {
       player.visualRow = player.row;
       player.isMoving = false;
       player.moveElapsedMs = 0;
+      if (isAutumnForest()) {
+        collectForestSeedAtTile(player.col, player.row);
+      } else if (isIslandAdventure()) {
+        collectIslandCrystalAtTile(player.col, player.row);
+        if (player.col === 15 && player.row === 6) {
+          startIslandTempleRestoration();
+        }
+      } else {
+        collectFlowerAtTile(player.col, player.row);
+      }
       recordCapturePathTile(player.col, player.row);
 
       if (input.queuedDirection) {
@@ -1668,6 +6246,33 @@ function getDirectionFromEvent(event) {
  * @param {KeyboardEvent} event
  */
 function handleKeyDown(event) {
+  if (
+    isIslandAdventure() &&
+    gameState.islandAdventure.activeGateIndex !== null &&
+    handleIslandPuzzleKey(event)
+  ) {
+    return;
+  }
+
+  if (event.key.toLowerCase() === "e") {
+    if (typeof event.preventDefault === "function") {
+      event.preventDefault();
+    }
+    if (
+      !event.repeat &&
+      gameState.isGameStarted &&
+      !gameState.isGameOver &&
+      !gameState.isLevelComplete
+    ) {
+      if (isIslandAdventure()) {
+        handleIslandInteraction();
+      } else {
+      restoreNearbyForestTree();
+      }
+    }
+    return;
+  }
+
   const direction = getDirectionFromEvent(event);
   if (!direction) {
     return;
@@ -1677,7 +6282,7 @@ function handleKeyDown(event) {
     event.preventDefault();
   }
 
-  if (gameState.isGameOver) {
+  if (!gameState.isGameStarted || gameState.isGameOver || gameState.isLevelComplete) {
     return;
   }
 
@@ -1774,9 +6379,39 @@ function registerInputListeners() {
   gameState.canvas.addEventListener("pointerleave", handleCanvasPointerLeave);
   const restartButton = document.getElementById("restartBtn");
   if (restartButton) {
-    restartButton.addEventListener("click", restartCurrentLevel);
+    restartButton.addEventListener("click", () => restartCurrentLevel());
   } else {
     console.error("Input registration failed: #restartBtn element not found.");
+  }
+  const beginButton = document.getElementById("beginLevelBtn");
+  if (beginButton) {
+    beginButton.addEventListener("click", beginCurrentLevel);
+  } else {
+    console.error("Input registration failed: #beginLevelBtn element not found.");
+  }
+  const startButton = document.getElementById("startBtn");
+  if (startButton) {
+    startButton.addEventListener("click", handleStartButtonClick);
+  } else {
+    console.error("Input registration failed: #startBtn element not found.");
+  }
+  const completionNextButton = document.getElementById("completionNextBtn");
+  if (completionNextButton) {
+    completionNextButton.addEventListener("click", advanceToNextLevel);
+  } else {
+    console.error("Input registration failed: #completionNextBtn element not found.");
+  }
+  const completionReplayButton = document.getElementById("completionReplayBtn");
+  if (completionReplayButton) {
+    completionReplayButton.addEventListener("click", replayCurrentLevel);
+  } else {
+    console.error("Input registration failed: #completionReplayBtn element not found.");
+  }
+  const gameOverRetryButton = document.getElementById("gameOverRetryBtn");
+  if (gameOverRetryButton) {
+    gameOverRetryButton.addEventListener("click", () => restartCurrentLevel(true));
+  } else {
+    console.error("Input registration failed: #gameOverRetryBtn element not found.");
   }
   gameState.input.listenersRegistered = true;
 }
@@ -1787,7 +6422,21 @@ function registerInputListeners() {
 function drawPlayer() {
   const { ctx, player, gridBounds } = gameState;
   const { tileSize } = GAME_CONFIG.grid;
-  const colors = GAME_CONFIG.palette.player;
+  const colors = isEnchantedGarden()
+    ? {
+        ...GAME_CONFIG.palette.player,
+        aura: "rgba(104, 189, 255, 0.3)",
+        auraBorder: "rgba(215, 187, 255, 0.72)",
+        cloak: "#3158a0",
+        cloakHighlight: "#81caff",
+        hatBrim: "#a884dc",
+        hatRim: "#dfc8ff",
+        hatBand: "#183b53",
+        hatCrown: "#b1f3eb",
+        brassAccent: "#f3e5a5",
+        sprigLeaf: "#8bf5e9",
+      }
+    : GAME_CONFIG.palette.player;
 
   const centerX = gridBounds.offsetX + player.visualCol * tileSize + tileSize / 2;
   const centerY = gridBounds.offsetY + player.visualRow * tileSize + tileSize / 2;
@@ -1932,18 +6581,45 @@ function renderScene() {
   }
 
   clearCanvas();
-  drawConservatoryBackdrop();
-  drawGardenTiles();
-  drawActiveTile();
-  drawGridLines();
-  drawGardenDecorations();
+  if (isIslandAdventure()) {
+    drawIslandBackdrop();
+    drawIslandLandscape();
+    drawIslandWorldObjects();
+    drawIslandAtmosphere();
+  } else {
+    drawConservatoryBackdrop();
+    drawGardenLandscape();
+  }
+  if (isAutumnForest()) {
+    drawAutumnForestObjects();
+    drawForestAtmosphere();
+  } else if (!isIslandAdventure()) {
+    drawGardenTiles();
+    drawActiveTile();
+    drawGridLines();
+    drawGardenDecorations();
+    drawCollectibleFlowers();
+    if (isEnchantedGarden()) {
+      drawEnchantedFireflies();
+    }
+  }
   drawGuards();
-  drawCapturePath();
-  drawCaptureCompletionEffect();
-  drawHoveredTile();
+  if (!isAutumnForest() && !isIslandAdventure()) {
+    drawCapturePath();
+    drawCaptureCompletionEffect();
+    drawHoveredTile();
+  }
   drawPlayer();
-  drawCornerFoliage();
-  drawConservatoryVignette();
+  if (isAutumnForest()) {
+    updateForestInteractionPrompt();
+  } else if (isIslandAdventure()) {
+    updateIslandInteractionPrompt();
+    drawIslandPipePuzzle();
+  } else {
+    drawFlowerCollectionEffects();
+    drawCornerFoliage();
+    drawConservatoryVignette();
+  }
   drawGameOverOverlay();
 }
 
@@ -1964,14 +6640,43 @@ function gameLoop(timestamp) {
   const deltaMs = Math.min(50, Math.max(0, timestamp - gameState.loop.lastTimestamp));
   gameState.loop.lastTimestamp = timestamp;
 
-  if (!gameState.isGameOver) {
+  if (gameState.isGameStarted && !gameState.isGameOver && !gameState.isLevelComplete) {
     updatePlayer(deltaMs);
-    updateGuards(deltaMs);
-    if (hasGuardCollision()) {
-      triggerGameOver();
+    const islandInteractionPaused =
+      isIslandAdventure() &&
+      (gameState.islandAdventure.activeGateIndex !== null ||
+        gameState.islandAdventure.templeRestorationStartedAtMs !== null);
+    if (
+      !islandInteractionPaused &&
+      !gameState.isGameOver &&
+      !gameState.isLevelComplete
+    ) {
+      updateGuards(deltaMs);
+      if (isAutumnForest()) {
+        updateForestCreatures(deltaMs);
+      } else if (isIslandAdventure()) {
+        updateIslandCreatures(deltaMs);
+      }
+      if (hasGuardCollision()) {
+        triggerGameOver();
+      }
     }
   }
   updateTerritoryPercentage(timestamp);
+  updateFlowerCollectionEffects(timestamp);
+  if (isAutumnForest()) {
+    gameState.forestAdventure.effects = gameState.forestAdventure.effects.filter(
+      (effect) => timestamp - effect.startedAtMs < effect.durationMs
+    );
+    if (
+      gameState.forestAdventure.notice &&
+      timestamp - gameState.forestAdventure.notice.startedAtMs >= 1400
+    ) {
+      gameState.forestAdventure.notice = null;
+    }
+  } else if (isIslandAdventure()) {
+    updateIslandAdventure(timestamp);
+  }
   renderScene();
 
   gameState.loop.animationFrameId = window.requestAnimationFrame(gameLoop);
@@ -2010,10 +6715,16 @@ function initGame() {
   gameState.canvas = canvas;
   gameState.ctx = ctx;
   gameState.initialized = true;
+  gameState.isGameStarted = false;
   gameState.isGameOver = false;
+  gameState.isLevelComplete = false;
+  gameState.currentLevel = 1;
 
   calculateGridBounds();
+  initializeIslandAdventure();
   createGardenGrid();
+  initializeFlowers();
+  initializeForestAdventure();
   initGuards();
   clearCapturePath();
   gameState.territory.capturedTileCount = 0;
@@ -2026,9 +6737,12 @@ function initGame() {
     startedAtMs: gameState.loop.lastTimestamp,
     durationMs: gameState.hud.territoryAnimation.durationMs,
   };
+  updateLevelHud();
   updateTerritoryHud(0, 0);
+  updateLevelButton();
   initPlayer();
   registerInputListeners();
+  showLevelIntroOverlay();
   renderScene();
   startGameLoop();
 }
