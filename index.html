@@ -7,13 +7,104 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <main class="game-viewport" aria-label="Herbarium Planimeter Game Container">
-    <div class="conservatory-frame">
-      <canvas id="gameCanvas" width="1280" height="720">
-        Your browser does not support the HTML5 Canvas element.
-      </canvas>
+  <div class="game-viewport">
+    <div class="game-shell">
+      <header class="game-header" aria-labelledby="gameTitle">
+        <h1 id="gameTitle" class="game-title">HERBARIUM PLANIMETER</h1>
+        <p class="game-subtitle">Capture the Garden. Protect Nature.</p>
+      </header>
+
+      <section class="hud-panel" aria-label="Game Information and Live Statistics">
+        <div class="hud-item">
+          <span class="hud-label" id="levelLabel">Level:</span>
+          <span id="levelValue" class="hud-value" aria-labelledby="levelLabel" aria-live="polite">1 / 5</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label" id="scoreLabel">Score:</span>
+          <span id="scoreValue" class="hud-value" aria-labelledby="scoreLabel" aria-live="polite">0</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label" id="territoryLabel">Territory:</span>
+          <span id="territoryValue" class="hud-value" aria-labelledby="territoryLabel" aria-live="polite">0%</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label" id="statusLabel">Status:</span>
+          <span id="statusValue" class="hud-value" aria-labelledby="statusLabel" aria-live="polite">Ready</span>
+        </div>
+      </section>
+
+      <main class="game-area" aria-label="Main Game Area">
+        <div class="greenhouse-frame" role="group" aria-label="Botanical Greenhouse Frame">
+          <div class="greenhouse-arch" aria-hidden="true">
+            <span class="arch-crest"></span>
+          </div>
+          <div class="greenhouse-corner corner-tl" aria-hidden="true"></div>
+          <div class="greenhouse-corner corner-tr" aria-hidden="true"></div>
+          <div class="greenhouse-corner corner-bl" aria-hidden="true"></div>
+          <div class="greenhouse-corner corner-br" aria-hidden="true"></div>
+
+          <div id="canvasContainer" class="canvas-container conservatory-frame" role="region" aria-label="Game Canvas Container">
+            <canvas
+              id="gameCanvas"
+              width="900"
+              height="560"
+              role="img"
+              aria-label="Herbarium Planimeter interactive botanical garden canvas"
+              tabindex="0"
+            >
+              Your browser does not support the HTML5 Canvas element.
+            </canvas>
+          </div>
+        </div>
+      </main>
+
+      <section class="game-actions" aria-label="Game Action Buttons">
+        <button id="startBtn" class="btn btn-primary" type="button" aria-label="Start Game">Start Game</button>
+        <button id="pauseBtn" class="btn btn-secondary" type="button" aria-label="Pause Game">Pause</button>
+        <button id="restartBtn" class="btn btn-secondary" type="button" aria-label="Restart Level">Restart</button>
+      </section>
+
+      <div class="game-info-grid" role="group" aria-label="Level Briefing and Instructions">
+        <section id="levelInfoSection" class="level-info-section" aria-labelledby="levelInfoHeading">
+          <h2 id="levelInfoHeading" class="section-heading">Level Information</h2>
+          <dl class="level-details">
+            <div class="level-detail-row">
+              <dt>Conservatory Wing</dt>
+              <dd id="levelNameValue">Emerald Atrium</dd>
+            </div>
+            <div class="level-detail-row">
+              <dt>Capture Target</dt>
+              <dd id="levelTargetValue">75% Territory</dd>
+            </div>
+            <div class="level-detail-row">
+              <dt>Patrol Threat</dt>
+              <dd id="levelGuardsValue">1 Sound-Sensitive Guard</dd>
+            </div>
+          </dl>
+          <p id="levelDescription" class="level-description">
+            Survey the sunlit atrium glasshouse and reclaim overgrown garden plots while avoiding patrolling conservatory guards.
+          </p>
+        </section>
+
+        <section id="gameInstructions" class="instructions-section" aria-labelledby="instructionsHeading">
+          <h2 id="instructionsHeading" class="section-heading">How to Play</h2>
+          <ul class="instructions-list">
+            <li>Trace safe paths from the conservatory border to enclose and claim glowing botanical territory.</li>
+            <li>Complete closed loops cleanly without letting guards cross your active trail.</li>
+            <li>Watch your movement noise—sound-sensitive guards react to footsteps and nearby disturbances.</li>
+            <li>Reach the target territory percentage to unlock the next greenhouse wing.</li>
+          </ul>
+        </section>
+      </div>
+
+      <footer class="controls-guide" aria-labelledby="controlsHeading">
+        <h2 id="controlsHeading" class="controls-heading">Controls</h2>
+        <p class="controls-text">
+          Move with <strong>Arrow Keys</strong> or <strong>WASD</strong>. Enclose garden beds to capture territory and move quietly around sound-sensitive guards.
+        </p>
+      </footer>
     </div>
-  </main>
+  </div>
 
   <script src="game.js" defer></script>
 </body>
