@@ -1,0 +1,63 @@
+/* ==========================================================================
+   Herbarium Planimeter - Base Stylesheet (Phase 1, Step 1)
+   ========================================================================== */
+
+:root {
+  --bg-deep: #07150f;
+  --bg-forest: #0d261b;
+  --bg-emerald: #133b2a;
+  --glass-border: rgba(140, 224, 178, 0.28);
+  --glass-highlight: rgba(210, 250, 228, 0.12);
+  --shadow-ambient: rgba(0, 0, 0, 0.65);
+  --text-light: #e6f5ec;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: radial-gradient(circle at center, var(--bg-forest) 0%, var(--bg-deep) 100%);
+  color: var(--text-light);
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+.game-viewport {
+  width: 100%;
+  height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.conservatory-frame {
+  width: 100%;
+  max-width: 1280px;
+  aspect-ratio: 16 / 9;
+  max-height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  border: 1px solid var(--glass-border);
+  background: var(--bg-deep);
+  box-shadow:
+    0 24px 60px var(--shadow-ambient),
+    inset 0 1px 0 var(--glass-highlight);
+  overflow: hidden;
+}
+
+#gameCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
