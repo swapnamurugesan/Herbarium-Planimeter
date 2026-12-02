@@ -1,17 +1,54 @@
 /* ==========================================================================
-   Herbarium Planimeter - Base Stylesheet (Phase 1, Step 1)
+   Herbarium Planimeter - Botanical Conservatory UI (Phase 3, Step 2)
    ========================================================================== */
 
 :root {
-  --bg-deep: #07150f;
-  --bg-forest: #0d261b;
-  --bg-emerald: #133b2a;
-  --glass-border: rgba(140, 224, 178, 0.28);
-  --glass-highlight: rgba(210, 250, 228, 0.12);
-  --shadow-ambient: rgba(0, 0, 0, 0.65);
-  --text-light: #e6f5ec;
+  /* Core Botanical Palette */
+  --bg-abyss: #030b07;
+  --bg-deep: #07160f;
+  --bg-forest: #0c2419;
+  --bg-canopy: #133827;
+
+  /* Glass Conservatory Surfaces */
+  --surface-card: rgba(10, 31, 21, 0.88);
+  --surface-card-hover: rgba(16, 48, 33, 0.95);
+  --surface-frame: rgba(8, 25, 17, 0.94);
+  --surface-inset: rgba(4, 14, 9, 0.78);
+
+  /* Emerald & Natural Gold Accents */
+  --emerald-bright: #4ce396;
+  --emerald-core: #24b46c;
+  --emerald-muted: rgba(76, 227, 150, 0.22);
+  --emerald-glow: rgba(76, 227, 150, 0.34);
+
+  --gold-bright: #eed17a;
+  --gold-core: #cba347;
+  --gold-muted: rgba(238, 209, 122, 0.28);
+  --gold-glow: rgba(238, 209, 122, 0.24);
+
+  /* Borders & Shadows */
+  --border-glass: rgba(116, 212, 160, 0.24);
+  --border-gold: rgba(226, 192, 102, 0.42);
+  --highlight-top: rgba(225, 252, 236, 0.14);
+  --shadow-deep: rgba(0, 0, 0, 0.72);
+  --shadow-soft: rgba(2, 10, 6, 0.55);
+
+  /* Typography */
+  --text-ivory: #f0f9f4;
+  --text-sage: #c3dfd0;
+  --text-muted: #8cb69e;
+  --font-display: "Cinzel", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+
+  /* Motion & Radii */
+  --radius-lg: 16px;
+  --radius-md: 12px;
+  --radius-sm: 8px;
+  --transition-smooth: 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-gentle: 360ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* Reset */
 *,
 *::before,
 *::after {
@@ -20,44 +57,1053 @@
   padding: 0;
 }
 
+/* Page Backdrop */
 html,
 body {
   width: 100%;
-  height: 100%;
-  overflow: hidden;
-  background: radial-gradient(circle at center, var(--bg-forest) 0%, var(--bg-deep) 100%);
-  color: var(--text-light);
-  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  max-width: 100%;
+  min-height: 100%;
+  overflow-x: hidden;
+  overflow-x: clip;
+  background-color: var(--bg-abyss);
+  background-image:
+    radial-gradient(ellipse 82% 48% at 50% -6%, rgba(238, 209, 122, 0.13), transparent 70%),
+    radial-gradient(ellipse 75% 60% at 50% 24%, rgba(36, 180, 108, 0.18), transparent 72%),
+    radial-gradient(ellipse 55% 45% at 15% 85%, rgba(36, 180, 108, 0.08), transparent 70%),
+    radial-gradient(ellipse 55% 45% at 85% 85%, rgba(203, 163, 71, 0.07), transparent 70%),
+    radial-gradient(circle at 50% 50%, var(--bg-forest) 0%, var(--bg-deep) 58%, var(--bg-abyss) 100%);
+  background-attachment: fixed;
+  color: var(--text-ivory);
+  font-family: var(--font-sans);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
 }
 
+/* Subtle conservatory diamond-lattice glass pattern */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    repeating-linear-gradient(45deg,
+      rgba(130, 220, 175, 0.028) 0px,
+      rgba(130, 220, 175, 0.028) 1px,
+      transparent 1px,
+      transparent 44px),
+    repeating-linear-gradient(-45deg,
+      rgba(238, 209, 122, 0.02) 0px,
+      rgba(238, 209, 122, 0.02) 1px,
+      transparent 1px,
+      transparent 44px);
+  mask-image: radial-gradient(circle at 50% 35%, rgba(0, 0, 0, 0.85), transparent 88%);
+  z-index: 0;
+}
+
+/* Subtle botanical leaf-motif wallpaper pattern */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.055;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Cg fill='none' stroke='%234ce396' stroke-width='1'%3E%3Cpath d='M48 16C38 26 38 40 48 48C58 40 58 26 48 16Z'/%3E%3Cpath d='M48 80C38 70 38 56 48 48C58 56 58 70 48 80Z'/%3E%3Cpath d='M16 48C26 38 40 38 48 48C40 58 26 58 16 48Z'/%3E%3Cpath d='M80 48C70 38 56 38 48 48C56 58 70 58 80 48Z'/%3E%3Ccircle cx='48' cy='48' r='2.5' stroke='%23eed17a'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 96px 96px;
+  mask-image: radial-gradient(circle at 50% 45%, rgba(0, 0, 0, 0.75) 15%, transparent 90%);
+  z-index: 0;
+}
+
+/* Viewport & Shell Layout */
 .game-viewport {
+  position: relative;
+  z-index: 1;
   width: 100%;
-  height: 100dvh;
+  min-height: 100dvh;
+  overflow-x: clip;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
+  padding: 32px 20px 40px;
 }
 
-.conservatory-frame {
+.game-shell {
   width: 100%;
-  max-width: 1280px;
-  aspect-ratio: 16 / 9;
-  max-height: 100%;
+  max-width: 960px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+/* ==========================================================================
+   Header: Title, Subtitle & Botanical Leaf Ornament
+   ========================================================================== */
+
+.game-header {
+  position: relative;
+  text-align: center;
+  padding: 8px 12px 14px;
+}
+
+/* Delicate twin-leaf botanical flourish below header */
+.game-header::after {
+  content: "";
+  display: block;
+  width: 180px;
+  max-width: 100%;
+  height: 14px;
+  margin: 12px auto 0;
+  opacity: 0.85;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='14' viewBox='0 0 180 14'%3E%3Cpath d='M8 7H72M108 7H172' stroke='%23cba347' stroke-opacity='0.55' stroke-width='1' stroke-linecap='round'/%3E%3Cpath d='M90 7C84 2 76 2 73 7C76 12 84 12 90 7Z' fill='%234ce396' fill-opacity='0.35' stroke='%234ce396' stroke-opacity='0.7' stroke-width='0.9'/%3E%3Cpath d='M90 7C96 2 104 2 107 7C104 12 96 12 90 7Z' fill='%234ce396' fill-opacity='0.35' stroke='%234ce396' stroke-opacity='0.7' stroke-width='0.9'/%3E%3Ccircle cx='90' cy='7' r='2.3' fill='%23eed17a'/%3E%3C/svg%3E");
+}
+
+.game-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.4rem, 4vw, 2.9rem);
+  font-weight: 700;
+  letter-spacing: clamp(0.06em, 0.2vw, 0.14em);
+  line-height: 1.16;
+  text-transform: uppercase;
+  overflow-wrap: break-word;
+  background: linear-gradient(180deg, #faf7ec 0%, var(--gold-bright) 52%, var(--gold-core) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.78));
+}
+
+.game-subtitle {
+  margin-top: 8px;
+  max-width: 100%;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font-size: clamp(0.84rem, 1.8vw, 1.06rem);
+  font-weight: 500;
+  letter-spacing: clamp(0.08em, 0.2vw, 0.16em);
+  text-transform: uppercase;
+  color: var(--text-sage);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
+}
+
+.game-subtitle::before,
+.game-subtitle::after {
+  content: "";
+  width: 36px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold-core));
+  opacity: 0.85;
+}
+
+.game-subtitle::after {
+  background: linear-gradient(90deg, var(--gold-core), transparent);
+}
+
+/* ==========================================================================
+   HUD Panel: Separate Botanical Glass Cards
+   ========================================================================== */
+
+.hud-panel {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.hud-item {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(160deg, rgba(19, 56, 39, 0.9) 0%, var(--surface-card) 100%);
+  border: 1px solid var(--border-glass);
+  box-shadow:
+    0 10px 24px var(--shadow-soft),
+    inset 0 1px 0 var(--highlight-top);
+  overflow: hidden;
+  transition:
+    transform var(--transition-smooth),
+    border-color var(--transition-smooth),
+    box-shadow var(--transition-smooth),
+    background var(--transition-smooth);
+}
+
+.hud-item::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 16%;
+  right: 16%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--emerald-bright), var(--gold-bright), transparent);
+  opacity: 0.72;
+  transition:
+    left var(--transition-smooth),
+    right var(--transition-smooth),
+    opacity var(--transition-smooth);
+}
+
+/* Soft internal emerald aura on hover */
+.hud-item::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 0%, rgba(76, 227, 150, 0.16), transparent 72%);
+  opacity: 0;
+  transition: opacity var(--transition-gentle);
+}
+
+.hud-item:hover {
+  transform: translateY(-3px);
+  border-color: var(--border-gold);
+  background: linear-gradient(160deg, rgba(25, 72, 49, 0.96) 0%, var(--surface-card-hover) 100%);
+  box-shadow:
+    0 16px 32px var(--shadow-deep),
+    0 0 22px rgba(76, 227, 150, 0.18),
+    inset 0 1px 0 rgba(238, 209, 122, 0.24);
+}
+
+.hud-item:hover::before {
+  left: 8%;
+  right: 8%;
+  opacity: 1;
+}
+
+.hud-item:hover::after {
+  opacity: 1;
+}
+
+.hud-label {
+  position: relative;
+  z-index: 1;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  transition: color var(--transition-smooth);
+}
+
+.hud-item:hover .hud-label {
+  color: var(--text-sage);
+}
+
+.hud-value {
+  position: relative;
+  z-index: 1;
+  font-size: 1.28rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.03em;
+  color: var(--text-ivory);
+  transition:
+    transform var(--transition-smooth),
+    text-shadow var(--transition-smooth);
+}
+
+.hud-item:hover .hud-value {
+  transform: scale(1.03);
+  text-shadow: 0 0 12px rgba(238, 248, 242, 0.22);
+}
+
+#levelValue {
+  color: var(--gold-bright);
+}
+
+#territoryValue {
+  color: var(--emerald-bright);
+}
+
+#statusValue {
+  padding: 2px 12px;
+  font-size: 0.94rem;
+  border-radius: 999px;
+  background: rgba(76, 227, 150, 0.14);
+  border: 1px solid rgba(76, 227, 150, 0.36);
+  box-shadow: 0 0 14px rgba(76, 227, 150, 0.14);
+  color: #b4f7d4;
+}
+
+/* ==========================================================================
+   Main Game Area & Botanical Greenhouse Frame
+   ========================================================================== */
+
+.game-area {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.greenhouse-frame {
+  position: relative;
+  width: 100%;
+  max-width: 950px;
+  min-width: 0;
+  padding: 24px;
+  border-radius: 22px;
+  background:
+    radial-gradient(ellipse 90% 45% at 50% 0%, rgba(76, 227, 150, 0.08), transparent 65%),
+    linear-gradient(175deg, rgba(20, 58, 40, 0.96) 0%, rgba(7, 22, 15, 0.98) 100%);
+  border: 1px solid rgba(226, 192, 102, 0.45);
+  box-shadow:
+    0 28px 64px var(--shadow-deep),
+    0 0 48px rgba(36, 180, 108, 0.16),
+    0 0 18px rgba(76, 227, 150, 0.08),
+    inset 0 1px 0 rgba(238, 209, 122, 0.28),
+    inset 0 -1px 0 rgba(76, 227, 150, 0.16);
+  transition:
+    box-shadow var(--transition-gentle),
+    border-color var(--transition-gentle);
+}
+
+.greenhouse-frame:hover {
+  border-color: rgba(238, 209, 122, 0.56);
+  box-shadow:
+    0 30px 68px var(--shadow-deep),
+    0 0 56px rgba(36, 180, 108, 0.22),
+    0 0 22px rgba(76, 227, 150, 0.12),
+    inset 0 1px 0 rgba(238, 209, 122, 0.34),
+    inset 0 -1px 0 rgba(76, 227, 150, 0.2);
+}
+
+/* Inner glasshouse bevel & conservatory mullion frame */
+.greenhouse-frame::before {
+  content: "";
+  position: absolute;
+  inset: 10px;
+  border-radius: 15px;
+  border: 1px solid rgba(116, 212, 160, 0.22);
+  box-shadow: inset 0 0 0 1px rgba(238, 209, 122, 0.08);
+  pointer-events: none;
+}
+
+/* Subtle bottom conservatory plaque accent bar */
+.greenhouse-frame::after {
+  content: "";
+  position: absolute;
+  bottom: 9px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 140px;
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, var(--gold-core), var(--emerald-bright), var(--gold-core), transparent);
+  opacity: 0.72;
+  pointer-events: none;
+}
+
+/* Decorative Conservatory Arch Crest */
+.greenhouse-arch {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 152px;
+  height: 24px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 14px;
-  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #1d5238 0%, #091c13 100%);
+  border: 1px solid rgba(238, 209, 122, 0.52);
+  box-shadow:
+    0 6px 18px rgba(0, 0, 0, 0.6),
+    0 0 18px rgba(76, 227, 150, 0.18),
+    inset 0 1px 0 rgba(238, 209, 122, 0.3);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.arch-crest {
+  width: 11px;
+  height: 11px;
+  transform: rotate(45deg);
+  border-radius: 2px 7px 2px 7px;
+  background: linear-gradient(135deg, var(--gold-bright), var(--emerald-bright));
+  box-shadow:
+    0 0 10px var(--gold-bright),
+    0 0 16px var(--emerald-glow);
+}
+
+.greenhouse-arch::before,
+.greenhouse-arch::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 34px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold-bright));
+  transform: translateY(-50%);
+}
+
+.greenhouse-arch::before {
+  left: 14px;
+}
+
+.greenhouse-arch::after {
+  right: 14px;
+  background: linear-gradient(90deg, var(--gold-bright), transparent);
+}
+
+/* Decorative Botanical Brass Corner Brackets with Leaf Clasps */
+.greenhouse-corner {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.greenhouse-corner::before {
+  content: "";
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--gold-bright);
+  box-shadow:
+    0 0 8px var(--gold-glow),
+    0 0 10px var(--emerald-glow);
+}
+
+/* Delicate leaf-shaped corner flourish */
+.greenhouse-corner::after {
+  content: "";
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-radius: 0 90% 0 90%;
+  background: linear-gradient(135deg, rgba(76, 227, 150, 0.72), rgba(238, 209, 122, 0.55));
+  opacity: 0.75;
+}
+
+.corner-tl {
+  top: 6px;
+  left: 6px;
+  border-top: 2px solid var(--gold-core);
+  border-left: 2px solid var(--gold-core);
+  border-top-left-radius: 12px;
+}
+
+.corner-tl::before {
+  top: 5px;
+  left: 5px;
+}
+
+.corner-tl::after {
+  top: 9px;
+  left: 9px;
+  transform: rotate(0deg);
+}
+
+.corner-tr {
+  top: 6px;
+  right: 6px;
+  border-top: 2px solid var(--gold-core);
+  border-right: 2px solid var(--gold-core);
+  border-top-right-radius: 12px;
+}
+
+.corner-tr::before {
+  top: 5px;
+  right: 5px;
+}
+
+.corner-tr::after {
+  top: 9px;
+  right: 9px;
+  transform: rotate(90deg);
+}
+
+.corner-bl {
+  bottom: 6px;
+  left: 6px;
+  border-bottom: 2px solid var(--gold-core);
+  border-left: 2px solid var(--gold-core);
+  border-bottom-left-radius: 12px;
+}
+
+.corner-bl::before {
+  bottom: 5px;
+  left: 5px;
+}
+
+.corner-bl::after {
+  bottom: 9px;
+  left: 9px;
+  transform: rotate(-90deg);
+}
+
+.corner-br {
+  bottom: 6px;
+  right: 6px;
+  border-bottom: 2px solid var(--gold-core);
+  border-right: 2px solid var(--gold-core);
+  border-bottom-right-radius: 12px;
+}
+
+.corner-br::before {
+  bottom: 5px;
+  right: 5px;
+}
+
+.corner-br::after {
+  bottom: 9px;
+  right: 9px;
+  transform: rotate(180deg);
+}
+
+/* Dedicated 900x560 Canvas Container */
+.canvas-container.conservatory-frame {
+  position: relative;
+  width: 100%;
+  max-width: 900px;
+  aspect-ratio: 900 / 560;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(116, 212, 160, 0.38);
   background: var(--bg-deep);
   box-shadow:
-    0 24px 60px var(--shadow-ambient),
-    inset 0 1px 0 var(--glass-highlight);
+    inset 0 0 28px rgba(0, 0, 0, 0.85),
+    inset 0 0 16px rgba(76, 227, 150, 0.08),
+    0 0 24px rgba(36, 180, 108, 0.14),
+    0 8px 26px rgba(0, 0, 0, 0.58);
   overflow: hidden;
 }
 
 #gameCanvas {
   display: block;
   width: 100%;
-  height: 100%;
+  height: auto;
+  aspect-ratio: 900 / 560;
+  outline: none;
+}
+
+#gameCanvas:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--gold-bright);
+}
+
+/* ==========================================================================
+   Action Buttons: Start, Pause, Restart
+   ========================================================================== */
+
+.game-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 2px 0;
+}
+
+.btn {
+  position: relative;
+  overflow: hidden;
+  min-width: 158px;
+  padding: 12px 28px;
+  border-radius: 999px;
+  font-family: var(--font-sans);
+  font-size: 0.92rem;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  cursor: pointer;
+  user-select: none;
+  border: 1px solid transparent;
+  transition:
+    transform var(--transition-smooth),
+    box-shadow var(--transition-smooth),
+    background var(--transition-smooth),
+    border-color var(--transition-smooth),
+    color var(--transition-smooth);
+}
+
+/* Subtle diagonal glass-sheen sweep on button hover */
+.btn::after {
+  content: "";
+  position: absolute;
+  top: -50%;
+  left: -75%;
+  width: 45%;
+  height: 200%;
+  background: linear-gradient(90deg,
+      transparent,
+      rgba(255, 255, 255, 0.22),
+      transparent);
+  transform: skewX(-24deg);
+  transition: left 480ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.btn:hover::after {
+  left: 130%;
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--gold-bright);
+  outline-offset: 3px;
+}
+
+.btn-primary {
+  color: #05180e;
+  background: linear-gradient(135deg, #62ecaa 0%, var(--emerald-core) 58%, #1a8f54 100%);
+  border-color: rgba(238, 209, 122, 0.58);
+  box-shadow:
+    0 8px 22px rgba(24, 155, 92, 0.36),
+    0 0 14px rgba(76, 227, 150, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.btn-primary:hover {
+  transform: translateY(-2px);
+  background: linear-gradient(135deg, #83f6bf 0%, #2fc87b 58%, #1ea260 100%);
+  border-color: var(--gold-bright);
+  box-shadow:
+    0 14px 30px rgba(76, 227, 150, 0.45),
+    0 0 20px var(--gold-glow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.58);
+}
+
+.btn-primary:active {
+  transform: translateY(0) scale(0.99);
+  box-shadow: 0 4px 12px rgba(24, 155, 92, 0.32);
+}
+
+.btn-secondary {
+  color: var(--text-ivory);
+  background: linear-gradient(160deg, rgba(20, 58, 40, 0.92) 0%, rgba(10, 30, 21, 0.95) 100%);
+  border-color: var(--border-glass);
+  box-shadow:
+    0 8px 20px var(--shadow-soft),
+    inset 0 1px 0 var(--highlight-top);
+}
+
+.btn-secondary:hover {
+  transform: translateY(-2px);
+  color: var(--gold-bright);
+  border-color: var(--border-gold);
+  background: linear-gradient(160deg, rgba(28, 76, 53, 0.96) 0%, rgba(14, 41, 28, 0.98) 100%);
+  box-shadow:
+    0 13px 26px var(--shadow-deep),
+    0 0 16px rgba(76, 227, 150, 0.14),
+    0 0 12px var(--gold-glow),
+    inset 0 1px 0 rgba(238, 209, 122, 0.22);
+}
+
+.btn-secondary:active {
+  transform: translateY(0) scale(0.99);
+  box-shadow: 0 4px 10px var(--shadow-soft);
+}
+
+/* ==========================================================================
+   Level Information & Game Instructions Grid
+   ========================================================================== */
+
+.game-info-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  align-items: stretch;
+  gap: 18px;
+}
+
+.level-info-section,
+.instructions-section {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 22px 24px;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(165deg, rgba(16, 48, 33, 0.88) 0%, var(--surface-card) 100%);
+  border: 1px solid var(--border-glass);
+  box-shadow:
+    0 14px 30px var(--shadow-soft),
+    inset 0 1px 0 var(--highlight-top);
+  transition:
+    border-color var(--transition-smooth),
+    box-shadow var(--transition-smooth),
+    transform var(--transition-smooth);
+}
+
+.level-info-section:hover,
+.instructions-section:hover {
+  transform: translateY(-2px);
+  border-color: rgba(226, 192, 102, 0.36);
+  box-shadow:
+    0 18px 36px var(--shadow-deep),
+    0 0 20px rgba(76, 227, 150, 0.1),
+    inset 0 1px 0 var(--highlight-top);
+}
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(116, 212, 160, 0.18);
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--gold-bright);
+}
+
+/* Leaf-bud botanical marker before section titles */
+.section-heading::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 0 80% 0 80%;
+  transform: rotate(-10deg);
+  background: linear-gradient(135deg, var(--emerald-bright), var(--gold-bright));
+  box-shadow: 0 0 10px var(--emerald-glow);
+  flex-shrink: 0;
+}
+
+.level-details {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-bottom: 14px;
+}
+
+.level-detail-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 13px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-inset);
+  border: 1px solid rgba(116, 212, 160, 0.12);
+  transition: border-color var(--transition-smooth);
+}
+
+.level-detail-row:hover {
+  border-color: rgba(116, 212, 160, 0.26);
+}
+
+.level-detail-row dt {
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.level-detail-row dd {
+  font-size: 0.94rem;
+  font-weight: 600;
+  color: var(--text-ivory);
+  text-align: right;
+}
+
+#levelTargetValue {
+  color: var(--emerald-bright);
+}
+
+.level-description {
+  margin-top: auto;
+  padding: 11px 14px;
+  border-left: 2px solid var(--gold-core);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: rgba(5, 17, 11, 0.62);
+  font-size: 0.93rem;
+  line-height: 1.6;
+  color: var(--text-sage);
+}
+
+.instructions-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.instructions-list li {
+  position: relative;
+  padding-left: 24px;
+  font-size: 0.93rem;
+  line-height: 1.58;
+  color: var(--text-sage);
+}
+
+/* Leaf-inspired list bullets */
+.instructions-list li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 0.52em;
+  width: 9px;
+  height: 9px;
+  border-radius: 0 85% 0 85%;
+  transform: rotate(-12deg);
+  background: linear-gradient(135deg, var(--emerald-bright), var(--gold-bright));
+  box-shadow: 0 0 8px rgba(76, 227, 150, 0.35);
+}
+
+/* ==========================================================================
+   Controls Guide Footer
+   ========================================================================== */
+
+.controls-guide {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 22px;
+  border-radius: var(--radius-md);
+  background: rgba(8, 24, 16, 0.86);
+  border: 1px solid rgba(116, 212, 160, 0.22);
+  box-shadow:
+    0 10px 24px var(--shadow-soft),
+    inset 0 1px 0 var(--highlight-top);
+}
+
+.controls-heading {
+  flex-shrink: 0;
+  padding: 4px 13px;
+  border-radius: 999px;
+  background: rgba(238, 209, 122, 0.12);
+  border: 1px solid rgba(238, 209, 122, 0.36);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold-bright);
+}
+
+.controls-text {
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: var(--text-sage);
+}
+
+.controls-text strong {
+  display: inline-block;
+  padding: 2px 9px;
+  margin: 0 2px;
+  border-radius: 6px;
+  background: rgba(19, 56, 39, 0.96);
+  border: 1px solid rgba(238, 209, 122, 0.38);
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.5);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-ivory);
+}
+
+/* ==========================================================================
+   Responsive Breakpoints (Desktop, Tablet & Mobile)
+   ========================================================================== */
+
+@media (max-width: 900px) {
+  .game-viewport {
+    align-items: flex-start;
+    padding: 22px 16px 32px;
+  }
+
+  .game-shell {
+    gap: 18px;
+  }
+
+  .hud-panel {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .greenhouse-frame {
+    padding: 16px;
+    border-radius: 16px;
+  }
+
+  .greenhouse-frame::before {
+    inset: 7px;
+    border-radius: 12px;
+  }
+
+  .game-info-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .controls-guide {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 14px 18px;
+  }
+}
+
+@media (max-width: 560px) {
+  .game-viewport {
+    padding: 16px 12px 28px;
+  }
+
+  .game-shell {
+    gap: 16px;
+  }
+
+  .game-header {
+    padding: 4px 6px 10px;
+  }
+
+  .game-subtitle {
+    gap: 8px;
+  }
+
+  .game-subtitle::before,
+  .game-subtitle::after {
+    width: 18px;
+  }
+
+  .hud-panel {
+    gap: 10px;
+  }
+
+  .hud-item {
+    padding: 11px 10px;
+  }
+
+  .hud-value {
+    font-size: 1.12rem;
+  }
+
+  .greenhouse-frame {
+    padding: 12px;
+    border-radius: 14px;
+  }
+
+  .greenhouse-frame::before {
+    inset: 5px;
+    border-radius: 10px;
+  }
+
+  .greenhouse-frame::after {
+    width: 96px;
+    bottom: 5px;
+  }
+
+  .greenhouse-arch {
+    width: 112px;
+    height: 18px;
+    top: -9px;
+  }
+
+  .greenhouse-corner {
+    width: 20px;
+    height: 20px;
+  }
+
+  .greenhouse-corner::after {
+    width: 7px;
+    height: 7px;
+  }
+
+  /* Keep Start, Pause & Restart aligned in one clean 3-column row */
+  .game-actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .btn {
+    min-width: 0;
+    width: 100%;
+    padding: 11px 10px;
+    font-size: 0.8rem;
+    letter-spacing: 0.05em;
+  }
+
+  .level-info-section,
+  .instructions-section {
+    padding: 18px 16px;
+  }
+
+  .level-description,
+  .instructions-list li,
+  .controls-text {
+    font-size: 0.9rem;
+    line-height: 1.58;
+  }
+
+  .controls-text strong {
+    margin: 2px;
+  }
+}
+
+@media (max-width: 420px) {
+  .game-subtitle::before,
+  .game-subtitle::after {
+    display: none;
+  }
+
+  /* Stack buttons cleanly edge-to-edge on narrow phones */
+  .game-actions {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .btn {
+    padding: 12px 18px;
+    font-size: 0.88rem;
+    letter-spacing: 0.08em;
+  }
+
+  .level-detail-row {
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .level-detail-row dd {
+    text-align: left;
+  }
+}
+
+@media (max-width: 340px) {
+  .hud-panel {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   Reduced Motion Accessibility
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .hud-item,
+  .hud-item::before,
+  .hud-item::after,
+  .hud-label,
+  .hud-value,
+  .greenhouse-frame,
+  .btn,
+  .btn::after,
+  .level-info-section,
+  .instructions-section,
+  .level-detail-row {
+    transition: none;
+  }
+
+  .hud-item:hover,
+  .hud-item:hover .hud-value,
+  .btn:hover,
+  .btn:active,
+  .level-info-section:hover,
+  .instructions-section:hover {
+    transform: none;
+  }
 }
