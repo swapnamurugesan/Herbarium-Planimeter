@@ -94,6 +94,7 @@ const gameState = {
     isMoving: false,
     moveElapsedMs: 0,
   },
+  hoveredTile: null,
   input: {
     heldDirections: [],
     queuedDirection: null,
@@ -418,6 +419,27 @@ function drawActiveTile() {
   const easedProgress = progress * progress * (3 - 2 * progress);
   drawActiveTileHighlight(player.fromCol, player.fromRow, 1 - easedProgress);
   drawActiveTileHighlight(player.col, player.row, easedProgress);
+}
+
+/**
+ * Draws a fine dashed outline to distinguish the pointer tile from the active tile.
+ */
+function drawHoveredTile() {
+  const { ctx, gridBounds, hoveredTile } = gameState;
+  if (!hoveredTile || !isWithinGrid(hoveredTile.col, hoveredTile.row)) {
+    return;
+  }
+
+  const { tileSize } = GAME_CONFIG.grid;
+  const x = gridBounds.offsetX + hoveredTile.col * tileSize;
+  const y = gridBounds.offsetY + hoveredTile.row * tileSize;
+
+  ctx.save();
+  ctx.strokeStyle = "rgba(169, 255, 207, 0.88)";
+  ctx.lineWidth = 1.4;
+  ctx.setLineDash([3, 2]);
+  ctx.strokeRect(x + 5.5, y + 5.5, tileSize - 11, tileSize - 11);
+  ctx.restore();
 }
 
 /**
@@ -811,6 +833,48 @@ function handleWindowBlur() {
 }
 
 /**
+ * Updates the hovered garden tile using the canvas's displayed-to-logical scale.
+ * @param {PointerEvent} event
+ */
+function handleCanvasPointerMove(event) {
+  const { canvas, gridBounds } = gameState;
+  if (!canvas) {
+    return;
+  }
+
+  const rect = canvas.getBoundingClientRect();
+  if (rect.width <= 0 || rect.height <= 0) {
+    gameState.hoveredTile = null;
+    return;
+  }
+
+  const logicalX = (event.clientX - rect.left) * (canvas.width / rect.width);
+  const logicalY = (event.clientY - rect.top) * (canvas.height / rect.height);
+  const { offsetX, offsetY, width, height } = gridBounds;
+  if (
+    logicalX < offsetX ||
+    logicalX >= offsetX + width ||
+    logicalY < offsetY ||
+    logicalY >= offsetY + height
+  ) {
+    gameState.hoveredTile = null;
+    return;
+  }
+
+  const { tileSize } = GAME_CONFIG.grid;
+  const col = Math.floor((logicalX - offsetX) / tileSize);
+  const row = Math.floor((logicalY - offsetY) / tileSize);
+  gameState.hoveredTile = isWithinGrid(col, row) ? { col, row } : null;
+}
+
+/**
+ * Removes the pointer highlight when the pointer leaves the canvas.
+ */
+function handleCanvasPointerLeave() {
+  gameState.hoveredTile = null;
+}
+
+/**
  * Registers keyboard listeners once, preventing duplicate bindings.
  */
 function registerInputListeners() {
@@ -821,6 +885,8 @@ function registerInputListeners() {
   window.addEventListener("keydown", handleKeyDown);
   window.addEventListener("keyup", handleKeyUp);
   window.addEventListener("blur", handleWindowBlur);
+  gameState.canvas.addEventListener("pointermove", handleCanvasPointerMove);
+  gameState.canvas.addEventListener("pointerleave", handleCanvasPointerLeave);
   gameState.input.listenersRegistered = true;
 }
 
@@ -949,6 +1015,7 @@ function renderScene() {
   drawActiveTile();
   drawGridLines();
   drawGardenDecorations();
+  drawHoveredTile();
   drawPlayer();
   drawCornerFoliage();
   drawConservatoryVignette();
