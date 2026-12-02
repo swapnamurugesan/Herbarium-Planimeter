@@ -377,6 +377,50 @@ function drawGardenTiles() {
 }
 
 /**
+ * Draws the active garden tile, cross-fading between tiles during movement.
+ * @param {number} col
+ * @param {number} row
+ * @param {number} opacity
+ */
+function drawActiveTileHighlight(col, row, opacity) {
+  if (!isWithinGrid(col, row) || opacity <= 0) {
+    return;
+  }
+
+  const { ctx, gridBounds } = gameState;
+  const { tileSize } = GAME_CONFIG.grid;
+  const x = gridBounds.offsetX + col * tileSize;
+  const y = gridBounds.offsetY + row * tileSize;
+
+  ctx.save();
+  ctx.globalAlpha = opacity;
+  ctx.shadowColor = "rgba(76, 227, 150, 0.5)";
+  ctx.shadowBlur = 9;
+  ctx.fillStyle = "rgba(52, 190, 118, 0.12)";
+  ctx.fillRect(x + 3, y + 3, tileSize - 6, tileSize - 6);
+  ctx.strokeStyle = "rgba(113, 244, 174, 0.62)";
+  ctx.lineWidth = 1.4;
+  ctx.strokeRect(x + 2.5, y + 2.5, tileSize - 5, tileSize - 5);
+  ctx.restore();
+}
+
+/**
+ * Draws the active tile highlight, fading it from the previous tile to the next.
+ */
+function drawActiveTile() {
+  const { player } = gameState;
+  if (!player.isMoving) {
+    drawActiveTileHighlight(player.col, player.row, 1);
+    return;
+  }
+
+  const progress = Math.min(1, player.moveElapsedMs / GAME_CONFIG.player.stepDurationMs);
+  const easedProgress = progress * progress * (3 - 2 * progress);
+  drawActiveTileHighlight(player.fromCol, player.fromRow, 1 - easedProgress);
+  drawActiveTileHighlight(player.col, player.row, easedProgress);
+}
+
+/**
  * Draws clean, subtle 2D grid boundaries over the tiles and an outer border.
  */
 function drawGridLines() {
@@ -872,6 +916,22 @@ function drawPlayer() {
   ctx.ellipse(4.4, -4.6, 3.2, 1.5, -0.6, 0, Math.PI * 2);
   ctx.fill();
 
+  // Small directional marker at the edge of the hat brim
+  ctx.save();
+  ctx.translate(player.facingX * 9, player.facingY * 8.5);
+  ctx.rotate(Math.atan2(player.facingY, player.facingX));
+  ctx.fillStyle = "rgba(222, 255, 233, 0.92)";
+  ctx.strokeStyle = "rgba(8, 45, 27, 0.85)";
+  ctx.lineWidth = 0.8;
+  ctx.beginPath();
+  ctx.moveTo(3, 0);
+  ctx.lineTo(-2.2, -2.1);
+  ctx.lineTo(-2.2, 2.1);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+
   ctx.restore();
 }
 
@@ -886,6 +946,7 @@ function renderScene() {
   clearCanvas();
   drawConservatoryBackdrop();
   drawGardenTiles();
+  drawActiveTile();
   drawGridLines();
   drawGardenDecorations();
   drawPlayer();
