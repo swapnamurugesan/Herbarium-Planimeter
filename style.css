@@ -126,7 +126,43 @@ body::after {
   padding: 32px 20px 40px;
 }
 
+/* Subtle animated floating emerald botanical spores (background layer 1) */
+.game-viewport::before,
+.game-viewport::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.game-viewport::before {
+  opacity: 0.42;
+  background-image:
+    radial-gradient(2px 2px at 24px 38px, rgba(76, 227, 150, 0.72), transparent 100%),
+    radial-gradient(2.5px 2.5px at 96px 142px, rgba(167, 243, 203, 0.52), transparent 100%),
+    radial-gradient(1.5px 1.5px at 178px 64px, rgba(76, 227, 150, 0.6), transparent 100%),
+    radial-gradient(2px 2px at 228px 204px, rgba(238, 209, 122, 0.48), transparent 100%),
+    radial-gradient(1.5px 1.5px at 62px 232px, rgba(76, 227, 150, 0.45), transparent 100%);
+  background-size: 260px 260px;
+  animation: floatBotanicalSpores 28s linear infinite;
+}
+
+/* Subtle animated floating golden pollen motes (background layer 2) */
+.game-viewport::after {
+  opacity: 0.34;
+  background-image:
+    radial-gradient(2.5px 2.5px at 54px 86px, rgba(238, 209, 122, 0.65), transparent 100%),
+    radial-gradient(1.8px 1.8px at 164px 218px, rgba(76, 227, 150, 0.55), transparent 100%),
+    radial-gradient(3px 3px at 272px 112px, rgba(238, 209, 122, 0.38), transparent 100%),
+    radial-gradient(2px 2px at 312px 286px, rgba(185, 244, 212, 0.5), transparent 100%);
+  background-size: 340px 340px;
+  animation: floatPollenDrift 36s ease-in-out infinite alternate;
+}
+
 .game-shell {
+  position: relative;
+  z-index: 1;
   width: 100%;
   max-width: 960px;
   min-width: 0;
@@ -143,6 +179,7 @@ body::after {
   position: relative;
   text-align: center;
   padding: 8px 12px 14px;
+  animation: headerFadeIn 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* Delicate twin-leaf botanical flourish below header */
@@ -157,6 +194,7 @@ body::after {
   background-repeat: no-repeat;
   background-position: center;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='14' viewBox='0 0 180 14'%3E%3Cpath d='M8 7H72M108 7H172' stroke='%23cba347' stroke-opacity='0.55' stroke-width='1' stroke-linecap='round'/%3E%3Cpath d='M90 7C84 2 76 2 73 7C76 12 84 12 90 7Z' fill='%234ce396' fill-opacity='0.35' stroke='%234ce396' stroke-opacity='0.7' stroke-width='0.9'/%3E%3Cpath d='M90 7C96 2 104 2 107 7C104 12 96 12 90 7Z' fill='%234ce396' fill-opacity='0.35' stroke='%234ce396' stroke-opacity='0.7' stroke-width='0.9'/%3E%3Ccircle cx='90' cy='7' r='2.3' fill='%23eed17a'/%3E%3C/svg%3E");
+  animation: botanicalCrestBreathe 6.5s ease-in-out infinite;
 }
 
 .game-title {
@@ -172,6 +210,7 @@ body::after {
   background-clip: text;
   color: transparent;
   filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.78));
+  animation: titleAuraPulse 5.5s ease-in-out infinite;
 }
 
 .game-subtitle {
@@ -223,11 +262,13 @@ body::after {
   gap: 5px;
   padding: 14px 16px;
   border-radius: var(--radius-md);
-  background: linear-gradient(160deg, rgba(19, 56, 39, 0.9) 0%, var(--surface-card) 100%);
+  background: linear-gradient(160deg, rgba(20, 60, 41, 0.92) 0%, var(--surface-card) 100%);
   border: 1px solid var(--border-glass);
   box-shadow:
-    0 10px 24px var(--shadow-soft),
-    inset 0 1px 0 var(--highlight-top);
+    0 12px 26px var(--shadow-soft),
+    0 0 18px rgba(36, 180, 108, 0.06),
+    inset 0 1px 0 var(--highlight-top),
+    inset 0 -10px 22px rgba(3, 12, 8, 0.45);
   overflow: hidden;
   transition:
     transform var(--transition-smooth),
@@ -257,28 +298,35 @@ body::after {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(circle at 50% 0%, rgba(76, 227, 150, 0.16), transparent 72%);
+  background:
+    radial-gradient(circle at 50% 0%, rgba(76, 227, 150, 0.2), transparent 70%),
+    radial-gradient(circle at 50% 100%, rgba(238, 209, 122, 0.08), transparent 65%);
   opacity: 0;
   transition: opacity var(--transition-gentle);
 }
 
-.hud-item:hover {
+.hud-item:hover,
+.hud-item:focus-within {
   transform: translateY(-3px);
   border-color: var(--border-gold);
-  background: linear-gradient(160deg, rgba(25, 72, 49, 0.96) 0%, var(--surface-card-hover) 100%);
+  background: linear-gradient(160deg, rgba(26, 76, 52, 0.96) 0%, var(--surface-card-hover) 100%);
   box-shadow:
-    0 16px 32px var(--shadow-deep),
-    0 0 22px rgba(76, 227, 150, 0.18),
-    inset 0 1px 0 rgba(238, 209, 122, 0.24);
+    0 18px 34px var(--shadow-deep),
+    0 0 26px rgba(76, 227, 150, 0.2),
+    0 0 12px rgba(238, 209, 122, 0.12),
+    inset 0 1px 0 rgba(238, 209, 122, 0.28),
+    inset 0 -10px 22px rgba(3, 12, 8, 0.5);
 }
 
-.hud-item:hover::before {
+.hud-item:hover::before,
+.hud-item:focus-within::before {
   left: 8%;
   right: 8%;
   opacity: 1;
 }
 
-.hud-item:hover::after {
+.hud-item:hover::after,
+.hud-item:focus-within::after {
   opacity: 1;
 }
 
@@ -312,25 +360,44 @@ body::after {
 
 .hud-item:hover .hud-value {
   transform: scale(1.03);
-  text-shadow: 0 0 12px rgba(238, 248, 242, 0.22);
+  text-shadow: 0 0 12px rgba(238, 248, 242, 0.25);
 }
 
 #levelValue {
   color: var(--gold-bright);
+  text-shadow: 0 0 10px rgba(238, 209, 122, 0.18);
 }
 
 #territoryValue {
   color: var(--emerald-bright);
+  text-shadow: 0 0 10px rgba(76, 227, 150, 0.22);
 }
 
 #statusValue {
-  padding: 2px 12px;
-  font-size: 0.94rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 13px;
+  font-size: 0.92rem;
   border-radius: 999px;
   background: rgba(76, 227, 150, 0.14);
-  border: 1px solid rgba(76, 227, 150, 0.36);
-  box-shadow: 0 0 14px rgba(76, 227, 150, 0.14);
-  color: #b4f7d4;
+  border: 1px solid rgba(76, 227, 150, 0.4);
+  box-shadow:
+    0 0 14px rgba(76, 227, 150, 0.16),
+    inset 0 1px 0 rgba(210, 252, 228, 0.16);
+  color: #b8f8d6;
+  animation: statusPillGlow 3.6s ease-in-out infinite;
+}
+
+#statusValue::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--emerald-bright);
+  box-shadow: 0 0 8px var(--emerald-bright);
+  flex-shrink: 0;
+  animation: statusBeacon 2.4s ease-in-out infinite;
 }
 
 /* ==========================================================================
@@ -627,10 +694,12 @@ body::after {
     box-shadow var(--transition-smooth),
     background var(--transition-smooth),
     border-color var(--transition-smooth),
-    color var(--transition-smooth);
+    color var(--transition-smooth),
+    filter var(--transition-smooth),
+    outline-offset 180ms ease;
 }
 
-/* Subtle diagonal glass-sheen sweep on button hover */
+/* Subtle diagonal glass-sheen sweep on button hover & keyboard focus */
 .btn::after {
   content: "";
   position: absolute;
@@ -640,20 +709,25 @@ body::after {
   height: 200%;
   background: linear-gradient(90deg,
       transparent,
-      rgba(255, 255, 255, 0.22),
+      rgba(255, 255, 255, 0.24),
       transparent);
   transform: skewX(-24deg);
   transition: left 480ms cubic-bezier(0.22, 1, 0.36, 1);
   pointer-events: none;
 }
 
-.btn:hover::after {
+.btn:hover::after,
+.btn:focus-visible::after {
   left: 130%;
 }
 
 .btn:focus-visible {
   outline: 2px solid var(--gold-bright);
   outline-offset: 3px;
+  transform: translateY(-1px);
+  box-shadow:
+    0 0 0 5px rgba(238, 209, 122, 0.16),
+    0 10px 24px rgba(76, 227, 150, 0.26);
 }
 
 .btn-primary {
@@ -673,6 +747,14 @@ body::after {
   box-shadow:
     0 14px 30px rgba(76, 227, 150, 0.45),
     0 0 20px var(--gold-glow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.58);
+}
+
+.btn-primary:focus-visible {
+  border-color: var(--gold-bright);
+  box-shadow:
+    0 0 0 5px rgba(238, 209, 122, 0.2),
+    0 12px 26px rgba(76, 227, 150, 0.42),
     inset 0 1px 0 rgba(255, 255, 255, 0.58);
 }
 
@@ -700,6 +782,15 @@ body::after {
     0 0 16px rgba(76, 227, 150, 0.14),
     0 0 12px var(--gold-glow),
     inset 0 1px 0 rgba(238, 209, 122, 0.22);
+}
+
+.btn-secondary:focus-visible {
+  color: var(--gold-bright);
+  border-color: var(--gold-bright);
+  box-shadow:
+    0 0 0 5px rgba(238, 209, 122, 0.18),
+    0 12px 24px var(--shadow-deep),
+    0 0 16px rgba(76, 227, 150, 0.2);
 }
 
 .btn-secondary:active {
@@ -1079,10 +1170,112 @@ body::after {
 }
 
 /* ==========================================================================
+   Botanical Keyframe Animations
+   ========================================================================== */
+
+@keyframes floatBotanicalSpores {
+  0% {
+    background-position: 0px 0px;
+  }
+  50% {
+    background-position: 36px -130px;
+  }
+  100% {
+    background-position: 0px -260px;
+  }
+}
+
+@keyframes floatPollenDrift {
+  0% {
+    background-position: 0px 0px;
+  }
+  100% {
+    background-position: -64px -150px;
+  }
+}
+
+@keyframes headerFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes titleAuraPulse {
+  0%,
+  100% {
+    filter:
+      drop-shadow(0 4px 14px rgba(0, 0, 0, 0.78))
+      drop-shadow(0 0 8px rgba(238, 209, 122, 0.12));
+  }
+  50% {
+    filter:
+      drop-shadow(0 4px 14px rgba(0, 0, 0, 0.78))
+      drop-shadow(0 0 18px rgba(238, 209, 122, 0.26))
+      drop-shadow(0 0 26px rgba(76, 227, 150, 0.14));
+  }
+}
+
+@keyframes botanicalCrestBreathe {
+  0%,
+  100% {
+    opacity: 0.78;
+    transform: scaleX(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scaleX(1.04);
+  }
+}
+
+@keyframes statusPillGlow {
+  0%,
+  100% {
+    border-color: rgba(76, 227, 150, 0.36);
+    box-shadow:
+      0 0 12px rgba(76, 227, 150, 0.14),
+      inset 0 1px 0 rgba(210, 252, 228, 0.16);
+  }
+  50% {
+    border-color: rgba(76, 227, 150, 0.62);
+    box-shadow:
+      0 0 18px rgba(76, 227, 150, 0.28),
+      inset 0 1px 0 rgba(210, 252, 228, 0.24);
+  }
+}
+
+@keyframes statusBeacon {
+  0%,
+  100% {
+    opacity: 0.75;
+    transform: scale(0.92);
+    box-shadow: 0 0 6px var(--emerald-bright);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.18);
+    box-shadow: 0 0 12px var(--emerald-bright);
+  }
+}
+
+/* ==========================================================================
    Reduced Motion Accessibility
    ========================================================================== */
 
 @media (prefers-reduced-motion: reduce) {
+  .game-viewport::before,
+  .game-viewport::after,
+  .game-header,
+  .game-header::after,
+  .game-title,
+  #statusValue,
+  #statusValue::before {
+    animation: none;
+  }
 
   .hud-item,
   .hud-item::before,
@@ -1099,8 +1292,10 @@ body::after {
   }
 
   .hud-item:hover,
+  .hud-item:focus-within,
   .hud-item:hover .hud-value,
   .btn:hover,
+  .btn:focus-visible,
   .btn:active,
   .level-info-section:hover,
   .instructions-section:hover {
