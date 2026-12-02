@@ -82,6 +82,31 @@ const gameState = {
     height: 0,
   },
   gardenGrid: [],
+  capturePath: {
+    isActive: false,
+    isClosed: false,
+    points: [],
+    visitedTiles: new Set(),
+  },
+  territory: {
+    capturedTileCount: 0,
+    score: 0,
+  },
+  captureEffects: {
+    startedAtMs: null,
+    durationMs: 1100,
+    path: [],
+  },
+  hud: {
+    scoreAnimation: null,
+    territoryElement: null,
+    territoryAnimation: {
+      from: 0,
+      to: 0,
+      startedAtMs: 0,
+      durationMs: 650,
+    },
+  },
   player: {
     col: GAME_CONFIG.player.startCol,
     row: GAME_CONFIG.player.startRow,
@@ -207,6 +232,8 @@ function createTileDecoration(row, col, tileType) {
  */
 function createGardenGrid() {
   const { rows, cols } = GAME_CONFIG.grid;
+  const safeStartCol = Math.min(cols - 1, Math.max(0, GAME_CONFIG.player.startCol));
+  const safeStartRow = Math.min(rows - 1, Math.max(0, GAME_CONFIG.player.startRow));
   const grid = [];
 
   for (let row = 0; row < rows; row++) {
@@ -234,6 +261,14 @@ function createGardenGrid() {
         col,
         tileType,
         variant,
+        isCaptured: false,
+        capturedAtMs: null,
+        isSafe:
+          row === 0 ||
+          row === rows - 1 ||
+          col === 0 ||
+          col === cols - 1 ||
+          (col === safeStartCol && row === safeStartRow),
         decor: createTileDecoration(row, col, tileType),
       });
     }
@@ -373,6 +408,33 @@ function drawGardenTiles() {
         ctx.arc(sx, sy, 1.5, 0, Math.PI * 2);
         ctx.fill();
       }
+
+      if (tile.isCaptured) {
+        ctx.fillStyle = "rgba(49, 194, 113, 0.24)";
+        ctx.fillRect(x + 1, y + 1, tileSize - 2, tileSize - 2);
+
+        if (tile.capturedAtMs !== null) {
+          const age = gameState.loop.lastTimestamp - tile.capturedAtMs;
+          const pulseDuration = 1050;
+          if (age >= pulseDuration) {
+            tile.capturedAtMs = null;
+          } else if (age >= 0) {
+            const progress = age / pulseDuration;
+            const fade = 1 - progress;
+            const pulse = Math.sin(progress * Math.PI);
+            ctx.save();
+            ctx.globalAlpha = fade;
+            ctx.shadowColor = "rgba(70, 255, 158, 0.9)";
+            ctx.shadowBlur = 7 + pulse * 15;
+            ctx.fillStyle = `rgba(94, 255, 163, ${0.08 + pulse * 0.26})`;
+            ctx.fillRect(x + 3, y + 3, tileSize - 6, tileSize - 6);
+            ctx.strokeStyle = `rgba(164, 255, 198, ${0.45 + pulse * 0.5})`;
+            ctx.lineWidth = 1 + pulse * 1.5;
+            ctx.strokeRect(x + 3.5, y + 3.5, tileSize - 7, tileSize - 7);
+            ctx.restore();
+          }
+        }
+      }
     }
   }
 }
@@ -439,6 +501,126 @@ function drawHoveredTile() {
   ctx.lineWidth = 1.4;
   ctx.setLineDash([3, 2]);
   ctx.strokeRect(x + 5.5, y + 5.5, tileSize - 11, tileSize - 11);
+  ctx.restore();
+}
+
+/**
+ * Draws the active capture path with a softly pulsing emerald glow.
+ */
+function drawCapturePath() {
+  const { ctx, capturePath, gridBounds, player, loop } = gameState;
+  if (
+    capturePath.points.length < 2 &&
+    !(capturePath.isActive && player.isMoving)
+  ) {
+    return;
+  }
+
+  const { tileSize } = GAME_CONFIG.grid;
+  const tileCenter = ({ col, row }) => ({
+    x: gridBounds.offsetX + col * tileSize + tileSize / 2,
+    y: gridBounds.offsetY + row * tileSize + tileSize / 2,
+  });
+  const pulse = 0.88 + Math.sin(loop.lastTimestamp * 0.008) * 0.12;
+
+  ctx.save();
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+
+  const start = tileCenter(capturePath.points[0]);
+  ctx.moveTo(start.x, start.y);
+  for (let index = 1; index < capturePath.points.length; index++) {
+    const point = tileCenter(capturePath.points[index]);
+    ctx.lineTo(point.x, point.y);
+  }
+
+  if (capturePath.isActive && player.isMoving) {
+    const playerX = gridBounds.offsetX + player.visualCol * tileSize + tileSize / 2;
+    const playerY = gridBounds.offsetY + player.visualRow * tileSize + tileSize / 2;
+    ctx.lineTo(playerX, playerY);
+  } else if (capturePath.isClosed) {
+    const playerX = gridBounds.offsetX + player.col * tileSize + tileSize / 2;
+    const playerY = gridBounds.offsetY + player.row * tileSize + tileSize / 2;
+    ctx.lineTo(playerX, playerY);
+  }
+
+  ctx.shadowColor = "rgba(63, 255, 151, 0.9)";
+  ctx.shadowBlur = 11 + pulse * 7;
+  ctx.strokeStyle = `rgba(51, 238, 131, ${0.42 + pulse * 0.18})`;
+  ctx.lineWidth = 7;
+  ctx.stroke();
+
+  ctx.shadowBlur = 5 + pulse * 4;
+  ctx.strokeStyle = `rgba(117, 255, 176, ${0.78 + pulse * 0.18})`;
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+  ctx.restore();
+}
+
+/**
+ * Draws the brief closing flash after a new capture is committed.
+ */
+function drawCaptureCompletionEffect() {
+  const { ctx, captureEffects, gridBounds } = gameState;
+  if (captureEffects.startedAtMs === null || captureEffects.path.length < 2) {
+    return;
+  }
+
+  const age = gameState.loop.lastTimestamp - captureEffects.startedAtMs;
+  if (age >= captureEffects.durationMs) {
+    captureEffects.startedAtMs = null;
+    captureEffects.path = [];
+    return;
+  }
+  if (age < 0) {
+    return;
+  }
+
+  const progress = age / captureEffects.durationMs;
+  const fade = 1 - progress;
+  const { tileSize } = GAME_CONFIG.grid;
+  const lastPoint = captureEffects.path[captureEffects.path.length - 1];
+  const centerX = gridBounds.offsetX + lastPoint.col * tileSize + tileSize / 2;
+  const centerY = gridBounds.offsetY + lastPoint.row * tileSize + tileSize / 2;
+
+  ctx.save();
+  ctx.globalAlpha = fade;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  for (let index = 0; index < captureEffects.path.length; index++) {
+    const point = captureEffects.path[index];
+    const x = gridBounds.offsetX + point.col * tileSize + tileSize / 2;
+    const y = gridBounds.offsetY + point.row * tileSize + tileSize / 2;
+    if (index === 0) {
+      ctx.moveTo(x, y);
+    } else {
+      ctx.lineTo(x, y);
+    }
+  }
+  ctx.shadowColor = "rgba(92, 255, 165, 0.95)";
+  ctx.shadowBlur = 22;
+  ctx.strokeStyle = "rgba(157, 255, 194, 0.95)";
+  ctx.lineWidth = 4;
+  ctx.stroke();
+
+  const radius = 7 + progress * 18;
+  const closureGlow = ctx.createRadialGradient(
+    centerX,
+    centerY,
+    1,
+    centerX,
+    centerY,
+    radius
+  );
+  closureGlow.addColorStop(0, "rgba(198, 255, 216, 0.9)");
+  closureGlow.addColorStop(0.35, "rgba(96, 255, 163, 0.52)");
+  closureGlow.addColorStop(1, "rgba(76, 227, 150, 0)");
+  ctx.fillStyle = closureGlow;
+  ctx.beginPath();
+  ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+  ctx.fill();
   ctx.restore();
 }
 
@@ -698,6 +880,312 @@ function isWithinGrid(col, row) {
 }
 
 /**
+ * Checks whether a garden tile is part of the initial safe area.
+ * @param {number} col
+ * @param {number} row
+ * @returns {boolean}
+ */
+function isSafeGardenTile(col, row) {
+  return isWithinGrid(col, row) && gameState.gardenGrid[row][col].isSafe;
+}
+
+/**
+ * Starts a fresh capture path from the player's current safe tile.
+ * @param {number} col
+ * @param {number} row
+ */
+function startCapturePath(col, row) {
+  gameState.capturePath.isActive = true;
+  gameState.capturePath.isClosed = false;
+  gameState.capturePath.points = [{ col, row }];
+  gameState.capturePath.visitedTiles = new Set([`${col},${row}`]);
+}
+
+/**
+ * Finds unclaimed tiles enclosed by the path using a flood fill from the open interior edge.
+ * @param {Set<string>} pathTiles
+ * @returns {Array<{col: number, row: number}>}
+ */
+function findEnclosedTiles(pathTiles) {
+  const { cols, rows } = GAME_CONFIG.grid;
+  const visited = Array.from({ length: rows }, () => Array(cols).fill(false));
+  const queue = [];
+  const addExteriorTile = (col, row) => {
+    if (
+      col <= 0 ||
+      col >= cols - 1 ||
+      row <= 0 ||
+      row >= rows - 1 ||
+      visited[row][col] ||
+      isSafeGardenTile(col, row) ||
+      pathTiles.has(`${col},${row}`)
+    ) {
+      return;
+    }
+
+    visited[row][col] = true;
+    queue.push({ col, row });
+  };
+
+  for (let col = 1; col < cols - 1; col++) {
+    addExteriorTile(col, 1);
+    addExteriorTile(col, rows - 2);
+  }
+  for (let row = 1; row < rows - 1; row++) {
+    addExteriorTile(1, row);
+    addExteriorTile(cols - 2, row);
+  }
+
+  const directions = [
+    { dx: 0, dy: -1 },
+    { dx: 1, dy: 0 },
+    { dx: 0, dy: 1 },
+    { dx: -1, dy: 0 },
+  ];
+  for (let index = 0; index < queue.length; index++) {
+    const tile = queue[index];
+    for (const direction of directions) {
+      addExteriorTile(tile.col + direction.dx, tile.row + direction.dy);
+    }
+  }
+
+  const enclosedTiles = [];
+  for (let row = 1; row < rows - 1; row++) {
+    for (let col = 1; col < cols - 1; col++) {
+      if (
+        !visited[row][col] &&
+        !isSafeGardenTile(col, row) &&
+        !pathTiles.has(`${col},${row}`)
+      ) {
+        enclosedTiles.push({ col, row });
+      }
+    }
+  }
+
+  return enclosedTiles;
+}
+
+/**
+ * Validates the completed route and captures its trail plus enclosed interior.
+ * @param {number} endCol
+ * @param {number} endRow
+ * @returns {boolean} Whether any new territory was captured.
+ */
+function completeCapturePath(endCol, endRow) {
+  const { capturePath } = gameState;
+  const points = capturePath.points;
+  if (
+    !capturePath.isClosed ||
+    points.length < 2 ||
+    points.some(
+      ({ col, row }) =>
+        !isWithinGrid(col, row) ||
+        !capturePath.visitedTiles.has(`${col},${row}`)
+    ) ||
+    !isSafeGardenTile(points[0].col, points[0].row) ||
+    !isSafeGardenTile(endCol, endRow) ||
+    capturePath.visitedTiles.size !== points.length
+  ) {
+    return false;
+  }
+
+  const route = points.map(({ col, row }) => ({ col, row }));
+  const lastPoint = route[route.length - 1];
+  if (lastPoint.col !== endCol || lastPoint.row !== endRow) {
+    route.push({ col: endCol, row: endRow });
+  }
+
+  const routeKeys = route.map(({ col, row }) => `${col},${row}`);
+  const uniqueRouteKeys = new Set(routeKeys);
+  const closesAtStart =
+    route[0].col === endCol && route[0].row === endRow;
+  const uniqueRouteLength = closesAtStart ? route.length - 1 : route.length;
+  if (
+    route.some(({ col, row }) => !isWithinGrid(col, row)) ||
+    uniqueRouteKeys.size !== uniqueRouteLength ||
+    route.length < 3 ||
+    route.slice(1, -1).some(({ col, row }) => isSafeGardenTile(col, row))
+  ) {
+    return false;
+  }
+
+  for (let index = 1; index < route.length; index++) {
+    const distance =
+      Math.abs(route[index].col - route[index - 1].col) +
+      Math.abs(route[index].row - route[index - 1].row);
+    if (distance !== 1) {
+      return false;
+    }
+  }
+
+  const pathTiles = new Set(routeKeys);
+  const enclosedTiles = findEnclosedTiles(pathTiles);
+  if (enclosedTiles.length === 0) {
+    return false;
+  }
+
+  const newlyCapturedTiles = new Map();
+  for (const { col, row } of [...points, ...enclosedTiles]) {
+    const tile = gameState.gardenGrid[row][col];
+    if (!tile.isCaptured) {
+      newlyCapturedTiles.set(`${col},${row}`, tile);
+    }
+  }
+
+  if (newlyCapturedTiles.size === 0) {
+    return false;
+  }
+
+  const newlyCapturedCount = newlyCapturedTiles.size;
+  const capturedTileCount = gameState.territory.capturedTileCount + newlyCapturedCount;
+  const score = gameState.territory.score + newlyCapturedCount;
+  if (!updateTerritoryHud(capturedTileCount, score)) {
+    return false;
+  }
+
+  const capturedAtMs = gameState.loop.lastTimestamp;
+  for (const tile of newlyCapturedTiles.values()) {
+    tile.isCaptured = true;
+    tile.isSafe = true;
+    tile.capturedAtMs = capturedAtMs;
+  }
+
+  gameState.territory.capturedTileCount = capturedTileCount;
+  gameState.territory.score = score;
+  gameState.captureEffects.startedAtMs = capturedAtMs;
+  gameState.captureEffects.path = route;
+  return true;
+}
+
+/**
+ * Updates the existing score and territory HUD values.
+ * @param {number} capturedTileCount
+ * @param {number} score
+ * @returns {boolean} Whether both HUD values were updated.
+ */
+function updateTerritoryHud(capturedTileCount, score) {
+  const scoreElement = document.getElementById("scoreValue");
+  const territoryElement = document.getElementById("territoryValue");
+  if (!scoreElement || !territoryElement) {
+    console.error("Territory HUD update failed: #scoreValue or #territoryValue not found.");
+    return false;
+  }
+
+  const totalTiles = GAME_CONFIG.grid.cols * GAME_CONFIG.grid.rows;
+  const percentage = (capturedTileCount / totalTiles) * 100;
+  const timestamp = gameState.loop.lastTimestamp;
+  const currentPercentage = getAnimatedTerritoryPercentage(timestamp);
+  const previousScore = gameState.territory.score;
+  const scoreText = String(score);
+  const currentTerritoryText = formatTerritoryPercentage(currentPercentage);
+  scoreElement.textContent = scoreText;
+  gameState.hud.territoryElement = territoryElement;
+  gameState.hud.territoryAnimation = {
+    from: currentPercentage,
+    to: percentage,
+    startedAtMs: timestamp,
+    durationMs: gameState.hud.territoryAnimation.durationMs,
+  };
+  territoryElement.textContent = currentTerritoryText;
+
+  if (score > previousScore && typeof scoreElement.animate === "function") {
+    if (gameState.hud.scoreAnimation) {
+      gameState.hud.scoreAnimation.cancel();
+    }
+    gameState.hud.scoreAnimation = scoreElement.animate(
+      [
+        { transform: "scale(1)" },
+        { transform: "scale(1.3)", offset: 0.45 },
+        { transform: "scale(1)" },
+      ],
+      { duration: 520, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" }
+    );
+  }
+
+  return (
+    scoreElement.textContent === scoreText &&
+    territoryElement.textContent === currentTerritoryText
+  );
+}
+
+/**
+ * Advances and displays the territory percentage animation.
+ * @param {number} timestamp
+ */
+function updateTerritoryPercentage(timestamp) {
+  const { territoryElement } = gameState.hud;
+  if (!territoryElement) {
+    return;
+  }
+
+  const percentage = getAnimatedTerritoryPercentage(timestamp);
+  territoryElement.textContent = formatTerritoryPercentage(percentage);
+}
+
+/**
+ * Returns the eased percentage at a given animation timestamp.
+ * @param {number} timestamp
+ * @returns {number}
+ */
+function getAnimatedTerritoryPercentage(timestamp) {
+  const animation = gameState.hud.territoryAnimation;
+  const progress = Math.min(
+    1,
+    Math.max(0, (timestamp - animation.startedAtMs) / animation.durationMs)
+  );
+  const easedProgress = 1 - (1 - progress) ** 3;
+  return animation.from + (animation.to - animation.from) * easedProgress;
+}
+
+/**
+ * Formats the animated territory percentage for the HUD.
+ * @param {number} percentage
+ * @returns {string}
+ */
+function formatTerritoryPercentage(percentage) {
+  return percentage === 0 ? "0%" : `${percentage.toFixed(1)}%`;
+}
+
+/**
+ * Clears a finished or invalid capture path so it cannot be resolved twice.
+ */
+function clearCapturePath() {
+  const { capturePath } = gameState;
+  capturePath.isActive = false;
+  capturePath.isClosed = false;
+  capturePath.points = [];
+  capturePath.visitedTiles.clear();
+}
+
+/**
+ * Records a tile reached by the player and closes the path on safe ground.
+ * @param {number} col
+ * @param {number} row
+ */
+function recordCapturePathTile(col, row) {
+  const { capturePath } = gameState;
+  if (!capturePath.isActive) {
+    return;
+  }
+
+  const tileKey = `${col},${row}`;
+  if (!capturePath.visitedTiles.has(tileKey)) {
+    const lastPoint = capturePath.points[capturePath.points.length - 1];
+    if (!lastPoint || lastPoint.col !== col || lastPoint.row !== row) {
+      capturePath.points.push({ col, row });
+    }
+    capturePath.visitedTiles.add(tileKey);
+  }
+
+  if (isSafeGardenTile(col, row)) {
+    capturePath.isActive = false;
+    capturePath.isClosed = true;
+    completeCapturePath(col, row);
+    clearCapturePath();
+  }
+}
+
+/**
  * Attempts to start a smooth step to an adjacent tile in the given direction.
  * @param {{dx: number, dy: number, name: string}} direction
  * @returns {boolean} True if movement began, false if blocked by grid boundary.
@@ -716,6 +1204,24 @@ function tryStartPlayerStep(direction) {
 
   if (!isWithinGrid(nextCol, nextRow)) {
     return false;
+  }
+
+  const { capturePath } = gameState;
+  const destinationIsSafe = isSafeGardenTile(nextCol, nextRow);
+  if (
+    capturePath.isActive &&
+    !destinationIsSafe &&
+    capturePath.visitedTiles.has(`${nextCol},${nextRow}`)
+  ) {
+    return false;
+  }
+
+  if (
+    !capturePath.isActive &&
+    isSafeGardenTile(player.col, player.row) &&
+    !destinationIsSafe
+  ) {
+    startCapturePath(player.col, player.row);
   }
 
   player.fromCol = player.col;
@@ -750,6 +1256,7 @@ function updatePlayer(deltaMs) {
       player.visualRow = player.row;
       player.isMoving = false;
       player.moveElapsedMs = 0;
+      recordCapturePathTile(player.col, player.row);
 
       if (input.queuedDirection) {
         const nextDir = input.queuedDirection;
@@ -1015,6 +1522,8 @@ function renderScene() {
   drawActiveTile();
   drawGridLines();
   drawGardenDecorations();
+  drawCapturePath();
+  drawCaptureCompletionEffect();
   drawHoveredTile();
   drawPlayer();
   drawCornerFoliage();
@@ -1039,6 +1548,7 @@ function gameLoop(timestamp) {
   gameState.loop.lastTimestamp = timestamp;
 
   updatePlayer(deltaMs);
+  updateTerritoryPercentage(timestamp);
   renderScene();
 
   gameState.loop.animationFrameId = window.requestAnimationFrame(gameLoop);
@@ -1080,6 +1590,18 @@ function initGame() {
 
   calculateGridBounds();
   createGardenGrid();
+  clearCapturePath();
+  gameState.territory.capturedTileCount = 0;
+  gameState.territory.score = 0;
+  gameState.captureEffects.startedAtMs = null;
+  gameState.captureEffects.path = [];
+  gameState.hud.territoryAnimation = {
+    from: 0,
+    to: 0,
+    startedAtMs: gameState.loop.lastTimestamp,
+    durationMs: gameState.hud.territoryAnimation.durationMs,
+  };
+  updateTerritoryHud(0, 0);
   initPlayer();
   registerInputListeners();
   renderScene();
