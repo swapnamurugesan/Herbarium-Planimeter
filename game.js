@@ -21,6 +21,77 @@ const GAME_CONFIG = {
     startRow: 16,
     stepDurationMs: 135,
   },
+  guards: [
+    {
+      name: "Fern Warden",
+      theme: "fern",
+      patrolWaypoints: [
+        { col: 7, row: 0, pauseMs: 420 },
+        { col: 7, row: 4, pauseMs: 480 },
+        { col: 13, row: 4 },
+        { col: 13, row: 1, pauseMs: 320 },
+        { col: 19, row: 1 },
+        { col: 19, row: 6, pauseMs: 540 },
+        { col: 27, row: 6 },
+        { col: 27, row: 10, pauseMs: 300 },
+        { col: 21, row: 10 },
+        { col: 21, row: 14, pauseMs: 500 },
+        { col: 28, row: 14 },
+        { col: 28, row: 17, pauseMs: 360 },
+        { col: 22, row: 17 },
+        { col: 22, row: 15, pauseMs: 300 },
+        { col: 15, row: 15 },
+        { col: 15, row: 17, pauseMs: 460 },
+        { col: 7, row: 17 },
+        { col: 7, row: 12, pauseMs: 520 },
+        { col: 1, row: 12 },
+        { col: 1, row: 6, pauseMs: 340 },
+        { col: 7, row: 6 },
+      ],
+      patrolStepDurationMs: 470,
+      idlePhase: 0,
+      appearance: {
+        body: "#774b2b",
+        bodyHighlight: "#b47a3f",
+        hat: "#397d4f",
+        hatHighlight: "#79bd69",
+        accent: "#d7bc72",
+        eyes: "#f4e4b7",
+      },
+    },
+    {
+      name: "Camellia Keeper",
+      theme: "camellia",
+      patrolWaypoints: [
+        { col: 22, row: 17, pauseMs: 380 },
+        { col: 22, row: 13, pauseMs: 400 },
+        { col: 17, row: 13 },
+        { col: 17, row: 9, pauseMs: 560 },
+        { col: 11, row: 9 },
+        { col: 11, row: 5, pauseMs: 320 },
+        { col: 17, row: 5 },
+        { col: 17, row: 2, pauseMs: 500 },
+        { col: 23, row: 2 },
+        { col: 23, row: 7, pauseMs: 360 },
+        { col: 28, row: 7 },
+        { col: 28, row: 11, pauseMs: 520 },
+        { col: 23, row: 11 },
+        { col: 23, row: 15, pauseMs: 300 },
+        { col: 28, row: 15 },
+        { col: 28, row: 17, pauseMs: 440 },
+      ],
+      patrolStepDurationMs: 530,
+      idlePhase: Math.PI,
+      appearance: {
+        body: "#4b536e",
+        bodyHighlight: "#858eb0",
+        hat: "#a84d69",
+        hatHighlight: "#e49aa4",
+        accent: "#f1d59a",
+        eyes: "#fff0de",
+      },
+    },
+  ],
   palette: {
     conservatoryTop: "#0a2217",
     conservatoryBottom: "#04100a",
@@ -75,6 +146,7 @@ const gameState = {
   canvas: null,
   ctx: null,
   initialized: false,
+  isGameOver: false,
   gridBounds: {
     offsetX: 0,
     offsetY: 0,
@@ -82,6 +154,7 @@ const gameState = {
     height: 0,
   },
   gardenGrid: [],
+  guards: [],
   capturePath: {
     isActive: false,
     isClosed: false,
@@ -760,6 +833,91 @@ function drawMossTuft(ctx, color) {
 }
 
 /**
+ * Draws a botanical guard with a theme-specific cap and uniform.
+ * @param {object} guard
+ */
+function drawGuard(guard) {
+  const { ctx, gridBounds } = gameState;
+  const { tileSize } = GAME_CONFIG.grid;
+  const colors = guard.appearance;
+  const centerX = gridBounds.offsetX + guard.visualCol * tileSize + tileSize / 2;
+  const centerY = gridBounds.offsetY + guard.visualRow * tileSize + tileSize / 2;
+  const bob = Math.sin(guard.idlePhase) * 1.1;
+  const breathing = 1 + Math.sin(guard.idlePhase * 0.7) * 0.035;
+
+  ctx.save();
+  ctx.translate(centerX, centerY + bob);
+
+  ctx.fillStyle = "rgba(2, 10, 6, 0.58)";
+  ctx.beginPath();
+  ctx.ellipse(0, 7, 8, 3.4, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.scale(1, breathing);
+  ctx.fillStyle = colors.body;
+  ctx.beginPath();
+  ctx.ellipse(0, 3, 7.7, 6.4, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = colors.bodyHighlight;
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+
+  ctx.fillStyle = colors.accent;
+  ctx.fillRect(-1, 2, 2, 5);
+
+  ctx.fillStyle = "#e7c89d";
+  ctx.beginPath();
+  ctx.ellipse(0, -2, 5.5, 4.7, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(48, 36, 27, 0.72)";
+  ctx.lineWidth = 0.8;
+  ctx.stroke();
+
+  ctx.fillStyle = colors.hat;
+  ctx.beginPath();
+  ctx.ellipse(0, -5, 9.2, 2.7, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(-6.5, -5);
+  ctx.quadraticCurveTo(-5.4, -12, 0, -11.5);
+  ctx.quadraticCurveTo(5.4, -12, 6.5, -5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = colors.hatHighlight;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  ctx.fillStyle = colors.eyes;
+  ctx.beginPath();
+  ctx.arc(guard.facingX > 0 ? 2 : -2, -2, 0.85, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (guard.theme === "fern") {
+    ctx.save();
+    ctx.translate(0, -11);
+    ctx.rotate(-0.2);
+    drawLeafCluster(ctx, colors.hatHighlight);
+    ctx.restore();
+  } else {
+    ctx.save();
+    ctx.translate(0, -11);
+    drawFlowerPatch(ctx, colors.hatHighlight, colors.accent);
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
+/**
+ * Draws all greenhouse guards above the garden decorations.
+ */
+function drawGuards() {
+  for (const guard of gameState.guards) {
+    drawGuard(guard);
+  }
+}
+
+/**
  * Draws all botanical decorations stored in the gardenGrid tiles.
  */
 function drawGardenDecorations() {
@@ -887,6 +1045,222 @@ function isWithinGrid(col, row) {
  */
 function isSafeGardenTile(col, row) {
   return isWithinGrid(col, row) && gameState.gardenGrid[row][col].isSafe;
+}
+
+/**
+ * Expands grid waypoints into a loop of adjacent, axis-aligned patrol steps.
+ * Alternating the axis order creates diagonal-looking sweeps without diagonal steps.
+ * @param {Array<{col: number, row: number, pauseMs?: number}>} waypoints
+ * @returns {Array<{col: number, row: number, pauseMs: number}>}
+ */
+function createGuardPatrolRoute(waypoints) {
+  if (
+    waypoints.length < 2 ||
+    waypoints.some(({ col, row }) => !isWithinGrid(col, row))
+  ) {
+    console.error("Guard patrol configuration contains an invalid waypoint.");
+    return [];
+  }
+
+  const patrol = [{ ...waypoints[0], pauseMs: waypoints[0].pauseMs || 0 }];
+
+  for (let index = 0; index < waypoints.length; index++) {
+    const start = waypoints[index];
+    const target = waypoints[(index + 1) % waypoints.length];
+    let col = start.col;
+    let row = start.row;
+    const isClosingSegment = index === waypoints.length - 1;
+    const axisOrder = index % 2 === 0 ? ["horizontal", "vertical"] : ["vertical", "horizontal"];
+
+    for (const axis of axisOrder) {
+      while (
+        axis === "horizontal"
+          ? col !== target.col
+          : row !== target.row
+      ) {
+        if (axis === "horizontal") {
+          col += Math.sign(target.col - col);
+        } else {
+          row += Math.sign(target.row - row);
+        }
+
+        const reachesTarget = col === target.col && row === target.row;
+        if (isClosingSegment && reachesTarget) {
+          patrol[0].pauseMs = target.pauseMs || 0;
+          continue;
+        }
+
+        patrol.push({
+          col,
+          row,
+          pauseMs: reachesTarget ? target.pauseMs || 0 : 0,
+        });
+      }
+    }
+  }
+
+  return patrol;
+}
+
+/**
+ * Places themed guards on their distinct, full-garden patrol routes.
+ */
+function initGuards() {
+  gameState.guards = GAME_CONFIG.guards.flatMap((config) => {
+    const patrol = createGuardPatrolRoute(config.patrolWaypoints);
+    if (patrol.length < 2) {
+      console.error(`Guard patrol for "${config.name}" has fewer than two steps.`);
+      return [];
+    }
+
+    const start = patrol[0];
+    const next = patrol[1];
+    return [{
+      name: config.name,
+      theme: config.theme,
+      appearance: config.appearance,
+      patrol,
+      patrolIndex: 0,
+      col: start.col,
+      row: start.row,
+      visualCol: start.col,
+      visualRow: start.row,
+      moveElapsedMs: 0,
+      pauseRemainingMs: start.pauseMs,
+      stepDurationMs: config.patrolStepDurationMs,
+      idlePhase: config.idlePhase,
+      facingX: Math.sign(next.col - start.col),
+      facingY: Math.sign(next.row - start.row),
+    }];
+  });
+}
+
+/**
+ * Smoothly advances guards between patrol tiles and pauses at selected waypoints.
+ * @param {number} deltaMs
+ */
+function updateGuards(deltaMs) {
+  for (const guard of gameState.guards) {
+    guard.idlePhase += deltaMs * 0.0045;
+    let remainingMs = deltaMs;
+
+    while (remainingMs > 0) {
+      if (guard.pauseRemainingMs > 0) {
+        const pausedMs = Math.min(remainingMs, guard.pauseRemainingMs);
+        guard.pauseRemainingMs -= pausedMs;
+        remainingMs -= pausedMs;
+        continue;
+      }
+
+      const current = guard.patrol[guard.patrolIndex];
+      const nextIndex = (guard.patrolIndex + 1) % guard.patrol.length;
+      const next = guard.patrol[nextIndex];
+      guard.facingX = Math.sign(next.col - current.col);
+      guard.facingY = Math.sign(next.row - current.row);
+
+      const stepRemainingMs = guard.stepDurationMs - guard.moveElapsedMs;
+      const stepMs = Math.min(remainingMs, stepRemainingMs);
+      guard.moveElapsedMs += stepMs;
+      remainingMs -= stepMs;
+
+      const progress = guard.moveElapsedMs / guard.stepDurationMs;
+      const easedProgress = progress * progress * (3 - 2 * progress);
+      guard.visualCol = current.col + (next.col - current.col) * easedProgress;
+      guard.visualRow = current.row + (next.row - current.row) * easedProgress;
+
+      if (progress >= 1) {
+        guard.patrolIndex = nextIndex;
+        guard.col = next.col;
+        guard.row = next.row;
+        guard.visualCol = next.col;
+        guard.visualRow = next.row;
+        guard.moveElapsedMs = 0;
+        guard.pauseRemainingMs = next.pauseMs;
+      }
+    }
+  }
+}
+
+/**
+ * Detects whether the player sprite overlaps any guard sprite.
+ * @returns {boolean}
+ */
+function hasGuardCollision() {
+  const { player } = gameState;
+  const { tileSize } = GAME_CONFIG.grid;
+
+  return gameState.guards.some((guard) => {
+    const horizontalDistance = Math.abs(player.visualCol - guard.visualCol) * tileSize;
+    const verticalDistance = Math.abs(player.visualRow - guard.visualRow) * tileSize;
+    return horizontalDistance <= 18 && verticalDistance <= 21;
+  });
+}
+
+/**
+ * Freezes gameplay and displays the game-over status.
+ */
+function triggerGameOver() {
+  if (gameState.isGameOver) {
+    return;
+  }
+
+  gameState.isGameOver = true;
+  gameState.input.heldDirections = [];
+  gameState.input.queuedDirection = null;
+  clearCapturePath();
+
+  const statusElement = document.getElementById("statusValue");
+  if (statusElement) {
+    statusElement.textContent = "Game Over";
+  }
+
+  const restartButton = document.getElementById("restartBtn");
+  if (restartButton) {
+    restartButton.textContent = "RESTART";
+    restartButton.setAttribute("aria-label", "Restart Level");
+    restartButton.focus();
+  }
+}
+
+/**
+ * Resets the current level without starting another animation loop or listeners.
+ */
+function restartCurrentLevel() {
+  gameState.isGameOver = false;
+  gameState.input.heldDirections = [];
+  gameState.input.queuedDirection = null;
+  createGardenGrid();
+  initGuards();
+  clearCapturePath();
+  gameState.territory.capturedTileCount = 0;
+  gameState.territory.score = 0;
+  gameState.captureEffects.startedAtMs = null;
+  gameState.captureEffects.path = [];
+  gameState.hud.territoryAnimation = {
+    from: 0,
+    to: 0,
+    startedAtMs: gameState.loop.lastTimestamp,
+    durationMs: gameState.hud.territoryAnimation.durationMs,
+  };
+  if (gameState.hud.scoreAnimation) {
+    gameState.hud.scoreAnimation.cancel();
+    gameState.hud.scoreAnimation = null;
+  }
+  initPlayer();
+  updateTerritoryHud(0, 0);
+
+  const statusElement = document.getElementById("statusValue");
+  if (statusElement) {
+    statusElement.textContent = "Ready";
+  }
+
+  const restartButton = document.getElementById("restartBtn");
+  if (restartButton) {
+    restartButton.textContent = "Restart";
+    restartButton.setAttribute("aria-label", "Restart Level");
+  }
+
+  renderScene();
 }
 
 /**
@@ -1303,6 +1677,10 @@ function handleKeyDown(event) {
     event.preventDefault();
   }
 
+  if (gameState.isGameOver) {
+    return;
+  }
+
   const { heldDirections } = gameState.input;
   const alreadyHeld = heldDirections.some((dir) => dir.name === direction.name);
   if (!alreadyHeld) {
@@ -1394,6 +1772,12 @@ function registerInputListeners() {
   window.addEventListener("blur", handleWindowBlur);
   gameState.canvas.addEventListener("pointermove", handleCanvasPointerMove);
   gameState.canvas.addEventListener("pointerleave", handleCanvasPointerLeave);
+  const restartButton = document.getElementById("restartBtn");
+  if (restartButton) {
+    restartButton.addEventListener("click", restartCurrentLevel);
+  } else {
+    console.error("Input registration failed: #restartBtn element not found.");
+  }
   gameState.input.listenersRegistered = true;
 }
 
@@ -1509,6 +1893,37 @@ function drawPlayer() {
 }
 
 /**
+ * Draws a prominent game-over message over the paused garden.
+ */
+function drawGameOverOverlay() {
+  if (!gameState.isGameOver) {
+    return;
+  }
+
+  const { ctx } = gameState;
+  const centerX = GAME_CONFIG.canvasWidth / 2;
+  const centerY = GAME_CONFIG.canvasHeight / 2;
+
+  ctx.save();
+  ctx.fillStyle = "rgba(3, 12, 8, 0.78)";
+  ctx.fillRect(0, 0, GAME_CONFIG.canvasWidth, GAME_CONFIG.canvasHeight);
+
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.shadowColor = "rgba(255, 104, 96, 0.65)";
+  ctx.shadowBlur = 18;
+  ctx.fillStyle = "#fff2e8";
+  ctx.font = "700 48px Georgia, serif";
+  ctx.fillText("GAME OVER", centerX, centerY - 12);
+
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = "#c8d8ca";
+  ctx.font = "16px Georgia, serif";
+  ctx.fillText("Press RESTART to try again", centerX, centerY + 31);
+  ctx.restore();
+}
+
+/**
  * Clears and redraws the complete greenhouse garden scene cleanly.
  */
 function renderScene() {
@@ -1522,12 +1937,14 @@ function renderScene() {
   drawActiveTile();
   drawGridLines();
   drawGardenDecorations();
+  drawGuards();
   drawCapturePath();
   drawCaptureCompletionEffect();
   drawHoveredTile();
   drawPlayer();
   drawCornerFoliage();
   drawConservatoryVignette();
+  drawGameOverOverlay();
 }
 
 /**
@@ -1547,7 +1964,13 @@ function gameLoop(timestamp) {
   const deltaMs = Math.min(50, Math.max(0, timestamp - gameState.loop.lastTimestamp));
   gameState.loop.lastTimestamp = timestamp;
 
-  updatePlayer(deltaMs);
+  if (!gameState.isGameOver) {
+    updatePlayer(deltaMs);
+    updateGuards(deltaMs);
+    if (hasGuardCollision()) {
+      triggerGameOver();
+    }
+  }
   updateTerritoryPercentage(timestamp);
   renderScene();
 
@@ -1587,9 +2010,11 @@ function initGame() {
   gameState.canvas = canvas;
   gameState.ctx = ctx;
   gameState.initialized = true;
+  gameState.isGameOver = false;
 
   calculateGridBounds();
   createGardenGrid();
+  initGuards();
   clearCapturePath();
   gameState.territory.capturedTileCount = 0;
   gameState.territory.score = 0;
