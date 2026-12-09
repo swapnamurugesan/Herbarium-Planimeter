@@ -127,12 +127,14 @@ const GAME_CONFIG = {
 
 const LEVEL_CONFIG = [
   {
-    name: "LEVEL 1 - BEGINNER GARDEN",
+    id: "sunrise-garden",
+    name: "LEVEL 1 - SUNRISE GARDEN",
     description: "A peaceful first survey: reclaim 20% of the garden and learn the paths.",
     territoryTarget: 20,
     guardSpeedMultiplier: 0.68,
   },
   {
+    id: "enchanted-garden",
     name: "LEVEL 2 - ENCHANTED GARDEN",
     description: "Gather enchanted blooms, weave around root stones, and claim 30% of the garden.",
     territoryTarget: 30,
@@ -140,6 +142,7 @@ const LEVEL_CONFIG = [
     theme: "enchanted",
   },
   {
+    id: "lost-tree-spirits",
     name: "LEVEL 3 - THE LOST TREE SPIRITS",
     description: "Find three magical seeds and press E beside each ancient tree to restore the forest.",
     territoryTarget: 100,
@@ -147,6 +150,7 @@ const LEVEL_CONFIG = [
     theme: "autumn",
   },
   {
+    id: "lost-water-kingdom",
     name: "LEVEL 4 - THE LOST WATER KINGDOM",
     description: "Explore a tropical island, recover four water crystals, and restore three ancient gates.",
     territoryTarget: 100,
@@ -154,12 +158,53 @@ const LEVEL_CONFIG = [
     theme: "island",
   },
   {
-    name: "Glasshouse Crown",
-    description: "Restore the final glasshouse wing and complete your survey.",
+    id: "eternal-botanical-kingdom",
+    name: "LEVEL 5 - THE SECRET GARDEN MYSTERY",
+    description: "Find three hidden keys, remember the flower song, and restore the secret garden fountain.",
     territoryTarget: 100,
-    guardSpeedMultiplier: 1.08,
+    guardSpeedMultiplier: 0.72,
+    theme: "eternal",
   },
 ];
+
+const PROGRESS_STORAGE_KEY = "herbariumPlanimeter.progress.v1";
+const WORLD_MAP_LEVELS = [
+  { id: "sunrise-garden", title: "SUNRISE GARDEN", symbol: "☼", region: "The Dawn Meadow" },
+  { id: "enchanted-garden", title: "ENCHANTED GARDEN", symbol: "✧", region: "Moonbloom Hollow" },
+  { id: "lost-tree-spirits", title: "LOST TREE SPIRITS", symbol: "♧", region: "Amberwood Forest" },
+  { id: "lost-water-kingdom", title: "LOST WATER KINGDOM", symbol: "≈", region: "Tideglass Isles" },
+  { id: "eternal-botanical-kingdom", title: "THE SECRET GARDEN MYSTERY", symbol: "✿", region: "The Hidden Conservatory" },
+];
+
+const ETERNAL_FLOWER_COLORS = [
+  { petals: "#c89089", center: "#d8c29a" },
+  { petals: "#d4b8aa", center: "#b69b70" },
+  { petals: "#a9b49a", center: "#d1bd8e" },
+  { petals: "#c6ad7d", center: "#827857" },
+];
+
+const ETERNAL_LEAF_COLORS = ["#536b4d", "#71805d", "#899174", "#65745a"];
+const SECRET_GARDEN_KEYS = [
+  { col: 6, row: 3, name: "Rose Key" },
+  { col: 25, row: 3, name: "Willow Key" },
+  { col: 4, row: 13, name: "Sage Key" },
+];
+const SECRET_GARDEN_PUZZLE = {
+  station: { col: 14, row: 8 },
+  flowers: [
+    { col: 12, row: 7, color: "#c88f91" },
+    { col: 13, row: 7, color: "#d5b68f" },
+    { col: 14, row: 7, color: "#9daa87" },
+    { col: 15, row: 7, color: "#d9cdb2" },
+  ],
+  sequence: [0, 2, 1, 3],
+};
+const SECRET_GARDEN_FOUNTAIN = { col: 26, row: 9 };
+const SECRET_GARDEN_MAZE_TILES = new Set([
+  "23,9", "23,10", "23,11", "23,13", "23,14",
+  "24,11", "25,11", "27,11",
+  "26,13", "26,14",
+]);
 
 const FLOWER_LOCATIONS = [
   { col: 4, row: 3, name: "Primrose", magicalName: "Moonbloom", points: 100 },
@@ -353,6 +398,14 @@ const gameState = {
   isGameOver: false,
   isLevelComplete: false,
   currentLevel: 1,
+  progress: {
+    unlockedLevel: 1,
+    completedLevelIds: [],
+    hasProgress: false,
+    mapReturnToGame: false,
+    confirmationReturnToMap: false,
+    confirmationReturnToGame: false,
+  },
   gridBounds: {
     offsetX: 0,
     offsetY: 0,
@@ -391,6 +444,27 @@ const gameState = {
     selectedPipeIndex: 0,
     templeRestorationStartedAtMs: null,
     templeRestored: false,
+  },
+  secretGarden: {
+    keys: [],
+    keysCollected: 0,
+    puzzle: {
+      active: false,
+      solved: false,
+      failed: false,
+      isPlaying: false,
+      acceptingInput: false,
+      sequenceIndex: 0,
+      flashIndex: null,
+      nextFlashAtMs: 0,
+      input: [],
+    },
+    fountainRestorationStartedAtMs: null,
+    fountainRestored: false,
+    fountainRestoredAtMs: null,
+    effects: [],
+    notice: null,
+    announcementElement: null,
   },
   capturePath: {
     isActive: false,
@@ -456,6 +530,282 @@ function isIslandAdventure() {
   return LEVEL_CONFIG[gameState.currentLevel - 1].theme === "island";
 }
 
+function isEternalKingdom() {
+  return LEVEL_CONFIG[gameState.currentLevel - 1].theme === "eternal";
+}
+
+function isSecretGarden() {
+  return gameState.currentLevel === 5;
+}
+
+function getLevelId(levelNumber) {
+  return LEVEL_CONFIG[levelNumber - 1]?.id ?? null;
+}
+
+function getSavedProgress() {
+  try {
+    const saved = window.localStorage.getItem(PROGRESS_STORAGE_KEY);
+    if (saved === null) {
+      return false;
+    }
+
+    const data = JSON.parse(saved);
+    const validIds = new Set(LEVEL_CONFIG.map((level) => level.id));
+    if (
+      !data ||
+      data.version !== 1 ||
+      !Number.isInteger(data.unlockedLevel) ||
+      data.unlockedLevel < 1 ||
+      data.unlockedLevel > LEVEL_CONFIG.length ||
+      !Number.isFinite(data.score) ||
+      data.score < 0 ||
+      !Array.isArray(data.completedLevelIds) ||
+      data.completedLevelIds.some((id) => !validIds.has(id))
+    ) {
+      console.warn("Saved game progress is invalid; starting with safe default progress.");
+      return false;
+    }
+
+    const impliedUnlockedLevel = data.completedLevelIds.reduce(
+      (highest, id) =>
+        Math.max(highest, LEVEL_CONFIG.findIndex((level) => level.id === id) + 2),
+      1
+    );
+    gameState.progress.unlockedLevel = Math.max(
+      data.unlockedLevel,
+      Math.min(LEVEL_CONFIG.length, impliedUnlockedLevel)
+    );
+    gameState.progress.completedLevelIds = [...new Set(data.completedLevelIds)];
+    gameState.progress.hasProgress = true;
+    gameState.territory.score = Math.floor(data.score);
+    gameState.currentLevel = getContinueLevel();
+    return true;
+  } catch (error) {
+    console.error("Could not read saved game progress.", error);
+    return false;
+  }
+}
+
+function saveProgress(score = gameState.territory.score) {
+  try {
+    window.localStorage.setItem(
+      PROGRESS_STORAGE_KEY,
+      JSON.stringify({
+        version: 1,
+        unlockedLevel: gameState.progress.unlockedLevel,
+        completedLevelIds: gameState.progress.completedLevelIds,
+        score: Math.max(0, Math.floor(score)),
+      })
+    );
+    gameState.progress.hasProgress = true;
+    updateContinueButton();
+    return true;
+  } catch (error) {
+    console.error("Could not save game progress.", error);
+    return false;
+  }
+}
+
+function getContinueLevel() {
+  for (let levelNumber = 1; levelNumber <= gameState.progress.unlockedLevel; levelNumber += 1) {
+    if (!gameState.progress.completedLevelIds.includes(getLevelId(levelNumber))) {
+      return levelNumber;
+    }
+  }
+  return Math.min(gameState.progress.unlockedLevel, LEVEL_CONFIG.length);
+}
+
+function updateContinueButton() {
+  const button = document.getElementById("menuContinueBtn");
+  if (button) {
+    button.disabled = !gameState.progress.hasProgress;
+  }
+}
+
+function showMainMenu() {
+  gameState.isGameStarted = false;
+  gameState.progress.mapReturnToGame = false;
+  hideWorldMap();
+  hideNewGameConfirmation();
+  hideLevelIntroOverlay();
+  hideLevelCompleteOverlay();
+  hideGameOverOverlay();
+  const menu = document.getElementById("mainMenuOverlay");
+  if (!menu) {
+    console.error("Main menu display failed: #mainMenuOverlay element not found.");
+    return;
+  }
+  updateContinueButton();
+  menu.hidden = false;
+  document.getElementById("menuPlayBtn")?.focus();
+}
+
+function showWorldMap(returnToGame = false) {
+  const map = document.getElementById("worldMapOverlay");
+  if (!map) {
+    console.error("World map display failed: #worldMapOverlay element not found.");
+    return;
+  }
+  gameState.progress.mapReturnToGame =
+    returnToGame && gameState.isGameStarted && !gameState.isLevelComplete && !gameState.isGameOver;
+  if (gameState.progress.mapReturnToGame) {
+    gameState.isGameStarted = false;
+  }
+  hideMainMenu();
+  hideNewGameConfirmation();
+  hideLevelIntroOverlay();
+  hideLevelCompleteOverlay();
+  hideGameOverOverlay();
+  updateWorldMap();
+  const returnButton = document.getElementById("mapReturnBtn");
+  if (returnButton) {
+    returnButton.hidden = !gameState.progress.mapReturnToGame;
+  }
+  map.hidden = false;
+  document.getElementById("mapReturnBtn")?.focus();
+}
+
+function updateWorldMap() {
+  const map = document.getElementById("worldMapLocations");
+  if (!map) {
+    console.error("World map update failed: #worldMapLocations element not found.");
+    return;
+  }
+
+  map.querySelectorAll("[data-level-id]").forEach((button) => {
+    const levelNumber = LEVEL_CONFIG.findIndex((level) => level.id === button.dataset.levelId) + 1;
+    const completed = gameState.progress.completedLevelIds.includes(button.dataset.levelId);
+    const unlocked = levelNumber > 0 && levelNumber <= gameState.progress.unlockedLevel;
+    const state = completed ? "completed" : unlocked ? "unlocked" : "locked";
+    button.dataset.state = state;
+    button.dataset.current = String(levelNumber === gameState.currentLevel);
+    button.disabled = !unlocked;
+    const status = button.querySelector(".map-location-status");
+    const action = button.querySelector(".map-location-action");
+    if (status) {
+      status.textContent = completed ? "★" : unlocked ? "OPEN" : "🔒";
+    }
+    if (action) {
+      action.textContent = completed ? "REPLAY" : unlocked ? "EXPLORE" : "LOCKED";
+    }
+    button.setAttribute(
+      "aria-label",
+      `${WORLD_MAP_LEVELS[levelNumber - 1]?.title || "Unknown region"}, ${state}`
+    );
+  });
+
+  const continueButton = document.getElementById("mapContinueBtn");
+  if (continueButton) {
+    continueButton.hidden = !gameState.progress.hasProgress;
+    continueButton.textContent = `CONTINUE · LEVEL ${getContinueLevel()}`;
+  }
+  const score = document.getElementById("worldMapScore");
+  if (score) {
+    score.textContent = String(gameState.territory.score);
+  }
+  updateContinueButton();
+}
+
+function startSelectedLevel(levelNumber) {
+  const levelId = getLevelId(levelNumber);
+  if (
+    !levelId ||
+    (levelNumber > gameState.progress.unlockedLevel &&
+      !gameState.progress.completedLevelIds.includes(levelId))
+  ) {
+    return false;
+  }
+
+  gameState.currentLevel = levelNumber;
+  gameState.isGameStarted = false;
+  gameState.isGameOver = false;
+  gameState.isLevelComplete = false;
+  gameState.progress.mapReturnToGame = false;
+  hideMainMenu();
+  hideWorldMap();
+  hideNewGameConfirmation();
+  restartCurrentLevel(true);
+  saveProgress();
+  showLevelIntroOverlay();
+  return true;
+}
+
+function continueAdventure() {
+  startSelectedLevel(getContinueLevel());
+}
+
+function hideMainMenu() {
+  const menu = document.getElementById("mainMenuOverlay");
+  if (menu) {
+    menu.hidden = true;
+  }
+}
+
+function hideWorldMap() {
+  const map = document.getElementById("worldMapOverlay");
+  if (map) {
+    map.hidden = true;
+  }
+}
+
+function showNewGameConfirmation() {
+  const confirmation = document.getElementById("newGameConfirmOverlay");
+  if (!confirmation) {
+    console.error("New game confirmation failed: #newGameConfirmOverlay element not found.");
+    return;
+  }
+  const message = document.getElementById("newGameConfirmMessage");
+  if (message) {
+    message.textContent = gameState.progress.hasProgress
+      ? "Starting over will clear your completed gardens, unlocks, and saved score."
+      : "Begin a new botanical adventure from the Sunrise Garden?";
+  }
+  gameState.progress.confirmationReturnToMap =
+    !document.getElementById("worldMapOverlay")?.hidden;
+  gameState.progress.confirmationReturnToGame = gameState.progress.mapReturnToGame;
+  hideMainMenu();
+  hideWorldMap();
+  confirmation.hidden = false;
+  document.getElementById("confirmNewGameBtn")?.focus();
+}
+
+function hideNewGameConfirmation() {
+  const confirmation = document.getElementById("newGameConfirmOverlay");
+  if (confirmation) {
+    confirmation.hidden = true;
+  }
+}
+
+function cancelNewGameConfirmation() {
+  const returnToMap = gameState.progress.confirmationReturnToMap;
+  const returnToGame = gameState.progress.confirmationReturnToGame;
+  gameState.progress.confirmationReturnToMap = false;
+  gameState.progress.confirmationReturnToGame = false;
+  hideNewGameConfirmation();
+  if (returnToMap) {
+    showWorldMap();
+    gameState.progress.mapReturnToGame = returnToGame;
+    const returnButton = document.getElementById("mapReturnBtn");
+    if (returnButton) {
+      returnButton.hidden = !returnToGame;
+    }
+  } else {
+    showMainMenu();
+  }
+}
+
+function returnFromWorldMap() {
+  if (gameState.progress.mapReturnToGame) {
+    gameState.progress.mapReturnToGame = false;
+    gameState.isGameStarted = true;
+    hideWorldMap();
+    renderScene();
+    gameState.canvas.focus();
+    return;
+  }
+  showMainMenu();
+}
+
 function updateLevelTheme() {
   const viewport = document.querySelector(".game-viewport");
   if (!viewport) {
@@ -468,7 +818,9 @@ function updateLevelTheme() {
       ? "autumn"
       : isEnchantedGarden()
         ? "enchanted"
-        : "conservatory";
+        : isEternalKingdom()
+          ? "eternal"
+          : "conservatory";
 }
 
 function getForestRiverCenterY(x) {
@@ -609,7 +961,7 @@ function createTileDecoration(row, col, tileType) {
   const roll = seededValue(seedBase);
 
   // Leave most tiles open so the grid remains clean and readable
-  if (roll < 0.44) {
+  if (roll < (isEternalKingdom() ? 0.65 : 0.44)) {
     return null;
   }
 
@@ -618,6 +970,72 @@ function createTileDecoration(row, col, tileType) {
   const offsetY = (seededValue(seedBase + 29) - 0.5) * 8;
   const rotation = (seededValue(seedBase + 37) - 0.5) * 0.9;
   const scale = 0.85 + seededValue(seedBase + 43) * 0.32;
+
+  if (isEternalKingdom()) {
+    if (subRoll < 0.2) {
+      return {
+        kind: "bush",
+        shade: seededValue(seedBase + 49),
+        offsetX,
+        offsetY,
+        rotation: rotation * 0.35,
+        scale: scale * 1.05,
+      };
+    }
+    if (subRoll < 0.31) {
+      return {
+        kind: "tree",
+        shade: seededValue(seedBase + 50),
+        offsetX,
+        offsetY,
+        rotation: rotation * 0.2,
+        scale: scale * 0.95,
+      };
+    }
+    if (subRoll < 0.43) {
+      return {
+        kind: "rock",
+        shade: seededValue(seedBase + 48),
+        offsetX,
+        offsetY,
+        rotation: rotation * 0.25,
+        scale,
+      };
+    }
+    if (subRoll < 0.57 && tileType === "moss") {
+      const flower = ETERNAL_FLOWER_COLORS[
+        Math.floor(seededValue(seedBase + 51) * ETERNAL_FLOWER_COLORS.length)
+      ];
+      return {
+        kind: "flower",
+        ...flower,
+        offsetX,
+        offsetY,
+        rotation,
+        scale,
+      };
+    }
+    if (subRoll < 0.67) {
+      return {
+        kind: "mushroom",
+        cap: "#98736b",
+        offsetX,
+        offsetY,
+        rotation: rotation * 0.35,
+        scale,
+      };
+    }
+    return {
+      kind: subRoll < 0.84 ? "leaf" : "mossTuft",
+      color: ETERNAL_LEAF_COLORS[
+        Math.floor(seededValue(seedBase + 59) * ETERNAL_LEAF_COLORS.length)
+      ],
+      offsetX,
+      offsetY,
+      rotation,
+      scale,
+    };
+  }
 
   if (isEnchantedGarden()) {
     if (subRoll < 0.22) {
@@ -830,7 +1248,8 @@ function createGardenGrid() {
           (isEnchantedGarden() &&
             ENCHANTED_OBSTACLE_TILES.has(`${col},${row}`)) ||
           (isAutumnForest() && isForestObstacle(col, row)) ||
-          (isIslandAdventure() && isIslandObstacle(col, row)),
+          (isIslandAdventure() && isIslandObstacle(col, row)) ||
+          (isSecretGarden() && SECRET_GARDEN_MAZE_TILES.has(`${col},${row}`)),
         isSafe:
           row === 0 ||
           row === rows - 1 ||
@@ -838,10 +1257,11 @@ function createGardenGrid() {
           col === cols - 1 ||
           (col === safeStartCol && row === safeStartRow),
         decor:
-          isEnchantedGarden() &&
-          ENCHANTED_OBSTACLE_TILES.has(`${col},${row}`)
+          (isEnchantedGarden() &&
+            ENCHANTED_OBSTACLE_TILES.has(`${col},${row}`)) ||
+          (isSecretGarden() && SECRET_GARDEN_MAZE_TILES.has(`${col},${row}`))
             ? {
-                kind: "rootBarrier",
+                kind: isSecretGarden() ? "hedgeBarrier" : "rootBarrier",
                 offsetX: 0,
                 offsetY: 0,
                 rotation: seededValue(row * 71 + col * 37),
@@ -861,15 +1281,21 @@ function createGardenGrid() {
  * Places the level's touch-collectible blooms and resets their counter.
  */
 function initializeFlowers() {
-  gameState.flowers = (isAutumnForest() ? [] : FLOWER_LOCATIONS).map((location, index) => ({
+  gameState.flowers = (isAutumnForest() || isSecretGarden() ? [] : FLOWER_LOCATIONS).map((location, index) => ({
     ...location,
     id: `${gameState.currentLevel}-${index}`,
     collected: false,
-    petals: isEnchantedGarden()
+    petals: isEternalKingdom()
+      ? ETERNAL_FLOWER_COLORS[index % ETERNAL_FLOWER_COLORS.length].petals
+      : isEnchantedGarden()
       ? ["#a6f5f2", "#d9a8ff", "#83caff", "#f3a9dc"][index % 4]
       : GAME_CONFIG.palette.flowerColors[index % GAME_CONFIG.palette.flowerColors.length]
           .petals,
-    center: isEnchantedGarden() ? "#fff0a8" : "#f2c75b",
+    center: isEternalKingdom()
+      ? ETERNAL_FLOWER_COLORS[index % ETERNAL_FLOWER_COLORS.length].center
+      : isEnchantedGarden()
+        ? "#fff0a8"
+        : "#f2c75b",
   }));
   gameState.flowerCollection.collectedCount = 0;
   gameState.flowerCollection.effects = [];
@@ -1039,6 +1465,382 @@ function updateIslandAdventureHud() {
       100
   );
   return true;
+}
+
+function initializeSecretGardenAdventure() {
+  const garden = gameState.secretGarden;
+  garden.keys = SECRET_GARDEN_KEYS.map((key, index) => ({
+    ...key,
+    id: `secret-garden-key-${index}`,
+    collected: false,
+  }));
+  garden.keysCollected = 0;
+  garden.puzzle = {
+    active: false,
+    solved: false,
+    failed: false,
+    isPlaying: false,
+    acceptingInput: false,
+    sequenceIndex: 0,
+    flashIndex: null,
+    nextFlashAtMs: 0,
+    input: [],
+  };
+  garden.fountainRestorationStartedAtMs = null;
+  garden.fountainRestored = false;
+  garden.fountainRestoredAtMs = null;
+  garden.effects = [];
+  garden.notice = null;
+  garden.announcementElement = document.getElementById("forestAnnouncement");
+  if (!garden.announcementElement) {
+    console.error("Secret Garden announcement failed: #forestAnnouncement element not found.");
+  } else {
+    garden.announcementElement.textContent = "";
+  }
+  updateSecretGardenHud();
+}
+
+function updateSecretGardenHud() {
+  const keysValue = document.getElementById("seedValue");
+  const puzzleValue = document.getElementById("treeValue");
+  const keysLabel = document.getElementById("seedLabel");
+  const puzzleLabel = document.getElementById("treeLabel");
+  if (!keysValue || !puzzleValue) {
+    console.error("Secret Garden HUD update failed: key or puzzle counter not found.");
+    return false;
+  }
+
+  if (keysLabel) {
+    keysLabel.textContent = "Garden keys:";
+  }
+  if (puzzleLabel) {
+    puzzleLabel.textContent = "Flower puzzle:";
+  }
+  const keyText = `${gameState.secretGarden.keysCollected} / ${SECRET_GARDEN_KEYS.length}`;
+  const puzzleText = gameState.secretGarden.puzzle.solved
+    ? "Solved"
+    : gameState.secretGarden.puzzle.failed
+      ? "Retry"
+      : gameState.secretGarden.puzzle.isPlaying
+        ? "Watch"
+      : gameState.secretGarden.puzzle.acceptingInput
+          ? `${gameState.secretGarden.puzzle.input.length} / ${SECRET_GARDEN_PUZZLE.sequence.length}`
+          : "Unsolved";
+  keysValue.textContent = keyText;
+  keysValue.setAttribute("aria-label", `${keyText} garden keys collected`);
+  puzzleValue.textContent = puzzleText;
+  puzzleValue.setAttribute("aria-label", `Flower sequence puzzle: ${puzzleText}`);
+
+  if (isSecretGarden()) {
+    const heading = document.getElementById("territoryProgressLabel");
+    const progressValue = document.getElementById("territoryProgressValue");
+    if (heading) {
+      heading.textContent = "Secret garden mystery";
+    }
+    if (progressValue) {
+      progressValue.textContent = `${keyText} keys · Flower puzzle ${puzzleText.toLowerCase()}`;
+    }
+    updateTerritoryProgressBar(getSecretGardenProgressPercentage());
+  }
+  return true;
+}
+
+function getSecretGardenProgressPercentage() {
+  const completedSteps =
+    gameState.secretGarden.keysCollected +
+    (gameState.secretGarden.puzzle.solved ? 1 : 0) +
+    (gameState.secretGarden.fountainRestored ? 1 : 0);
+  return (completedSteps / (SECRET_GARDEN_KEYS.length + 2)) * 100;
+}
+
+function getSecretGardenNearbyKey() {
+  const { player } = gameState;
+  return gameState.secretGarden.keys.find(
+    (key) =>
+      !key.collected &&
+      Math.abs(key.col - player.col) + Math.abs(key.row - player.row) <= 3
+  ) || null;
+}
+
+function isNearSecretGardenPuzzle() {
+  const { station } = SECRET_GARDEN_PUZZLE;
+  return (
+    Math.abs(station.col - gameState.player.col) +
+      Math.abs(station.row - gameState.player.row) <=
+    1
+  );
+}
+
+function isNearSecretGardenFountain() {
+  return (
+    Math.abs(SECRET_GARDEN_FOUNTAIN.col - gameState.player.col) +
+      Math.abs(SECRET_GARDEN_FOUNTAIN.row - gameState.player.row) <=
+    1
+  );
+}
+
+function updateSecretGardenInteractionPrompt() {
+  if (!isSecretGarden()) {
+    return;
+  }
+  const prompt = document.getElementById("forestInteractionPrompt");
+  const interactButton = document.getElementById("islandInteractBtn");
+  const retryButton = document.getElementById("secretPuzzleRetryBtn");
+  if (!prompt) {
+    console.error("Secret Garden interaction prompt failed: #forestInteractionPrompt not found.");
+    return;
+  }
+
+  const garden = gameState.secretGarden;
+  const puzzle = garden.puzzle;
+  const nearbyKey = getSecretGardenNearbyKey();
+  let message = "Explore the garden for three hidden keys. Follow the hedge openings to the fountain.";
+  if (puzzle.active && puzzle.isPlaying) {
+    message = "Watch the four flowers light up. Remember their order.";
+  } else if (puzzle.active && puzzle.failed) {
+    message = "That was not quite right. Choose RETRY SEQUENCE to watch again.";
+  } else if (puzzle.active && puzzle.acceptingInput) {
+    message = `Repeat the flower song: press 1–4 · ${puzzle.input.length}/${SECRET_GARDEN_PUZZLE.sequence.length}`;
+  } else if (isNearSecretGardenPuzzle() && !puzzle.solved) {
+    message = "PRESS E OR INTERACT TO BEGIN THE FLOWER SEQUENCE";
+  } else if (nearbyKey) {
+    message = `A soft golden glint is nearby — look around for the ${nearbyKey.name.toLowerCase()}.`;
+  } else if (isNearSecretGardenFountain()) {
+    message =
+      garden.keysCollected === SECRET_GARDEN_KEYS.length && puzzle.solved
+        ? "PRESS E OR INTERACT TO RESTORE THE MAGIC FOUNTAIN"
+        : "The fountain needs all 3 keys and the solved flower sequence.";
+  } else if (garden.keysCollected === SECRET_GARDEN_KEYS.length && !puzzle.solved) {
+    message = "All keys found. Visit the four flowers and remember their sequence.";
+  } else if (garden.keysCollected === SECRET_GARDEN_KEYS.length && puzzle.solved) {
+    message = "The keys and flower song are ready. Follow the hedge maze to the fountain.";
+  }
+
+  prompt.hidden = false;
+  if (prompt.textContent !== message) {
+    prompt.textContent = message;
+  }
+  if (interactButton) {
+    interactButton.hidden = !(
+      (isNearSecretGardenPuzzle() && !puzzle.solved) ||
+      (isNearSecretGardenFountain() &&
+        garden.keysCollected === SECRET_GARDEN_KEYS.length &&
+        puzzle.solved &&
+        garden.fountainRestorationStartedAtMs === null &&
+        !garden.fountainRestored)
+    );
+    interactButton.textContent = "INTERACT";
+  }
+  if (retryButton) {
+    retryButton.hidden = !(puzzle.active && puzzle.failed);
+  }
+}
+
+function playSecretFlowerSequence() {
+  const puzzle = gameState.secretGarden.puzzle;
+  if (puzzle.solved) {
+    return false;
+  }
+  puzzle.active = true;
+  puzzle.failed = false;
+  puzzle.isPlaying = true;
+  puzzle.acceptingInput = false;
+  puzzle.sequenceIndex = 0;
+  puzzle.flashIndex = null;
+  puzzle.nextFlashAtMs = gameState.loop.lastTimestamp + 300;
+  puzzle.input = [];
+  gameState.input.heldDirections = [];
+  gameState.input.queuedDirection = null;
+  updateSecretGardenHud();
+  updateSecretGardenInteractionPrompt();
+  return true;
+}
+
+function handleSecretGardenInteraction() {
+  const garden = gameState.secretGarden;
+  if (gameState.player.isMoving) {
+    return false;
+  }
+  if (isNearSecretGardenPuzzle() && !garden.puzzle.solved) {
+    return playSecretFlowerSequence();
+  }
+  if (isNearSecretGardenFountain()) {
+    if (
+      garden.keysCollected !== SECRET_GARDEN_KEYS.length ||
+      !garden.puzzle.solved
+    ) {
+      updateSecretGardenInteractionPrompt();
+      return false;
+    }
+    if (
+      garden.fountainRestorationStartedAtMs !== null ||
+      garden.fountainRestored
+    ) {
+      return false;
+    }
+    garden.fountainRestorationStartedAtMs = gameState.loop.lastTimestamp;
+    gameState.input.heldDirections = [];
+    gameState.input.queuedDirection = null;
+    if (garden.announcementElement) {
+      garden.announcementElement.textContent =
+        "The three keys turn. The secret fountain begins to flow!";
+    }
+    updateSecretGardenInteractionPrompt();
+    return true;
+  }
+  updateSecretGardenInteractionPrompt();
+  return false;
+}
+
+function handleSecretGardenPuzzleKey(event) {
+  const puzzle = gameState.secretGarden.puzzle;
+  if (!puzzle.active) {
+    return false;
+  }
+  const key = event.key.toLowerCase();
+  if (key === "escape") {
+    puzzle.active = false;
+    puzzle.isPlaying = false;
+    puzzle.acceptingInput = false;
+    puzzle.flashIndex = null;
+    updateSecretGardenHud();
+    updateSecretGardenInteractionPrompt();
+    event.preventDefault();
+    return true;
+  }
+  if (event.code === "KeyE" || key === "e") {
+    event.preventDefault();
+    if (!event.repeat) {
+      playSecretFlowerSequence();
+    }
+    return true;
+  }
+  if (!puzzle.acceptingInput || puzzle.isPlaying) {
+    return true;
+  }
+
+  const flowerIndex = /^[1-4]$/.test(key) ? Number(key) - 1 : -1;
+  if (flowerIndex < 0) {
+    return true;
+  }
+  event.preventDefault();
+  puzzle.input.push(flowerIndex);
+  const expected = SECRET_GARDEN_PUZZLE.sequence[puzzle.input.length - 1];
+  if (flowerIndex !== expected) {
+    puzzle.failed = true;
+    puzzle.acceptingInput = false;
+    puzzle.input = [];
+    if (gameState.secretGarden.announcementElement) {
+      gameState.secretGarden.announcementElement.textContent =
+        "The flower song faded. Retry the sequence whenever you are ready.";
+    }
+  } else if (puzzle.input.length === SECRET_GARDEN_PUZZLE.sequence.length) {
+    puzzle.solved = true;
+    puzzle.active = false;
+    puzzle.acceptingInput = false;
+    const score = gameState.territory.score + 300;
+    if (updateTerritoryHud(gameState.territory.capturedTileCount, score)) {
+      gameState.territory.score = score;
+      if (gameState.secretGarden.announcementElement) {
+        gameState.secretGarden.announcementElement.textContent =
+          "The flower sequence is solved! +300";
+      }
+    }
+  }
+  updateSecretGardenHud();
+  updateSecretGardenInteractionPrompt();
+  return true;
+}
+
+function collectSecretGardenKeyAtTile(col, row) {
+  const key = gameState.secretGarden.keys.find(
+    (item) => !item.collected && item.col === col && item.row === row
+  );
+  if (!key) {
+    return false;
+  }
+  const score = gameState.territory.score + 150;
+  if (!updateTerritoryHud(gameState.territory.capturedTileCount, score)) {
+    return false;
+  }
+  key.collected = true;
+  gameState.secretGarden.keysCollected += 1;
+  gameState.territory.score = score;
+  const x = gameState.gridBounds.offsetX + (col + 0.5) * GAME_CONFIG.grid.tileSize;
+  const y = gameState.gridBounds.offsetY + (row + 0.5) * GAME_CONFIG.grid.tileSize;
+  gameState.secretGarden.notice = {
+    x,
+    y,
+    text: `${key.name} found! +150`,
+    startedAtMs: gameState.loop.lastTimestamp,
+  };
+  gameState.secretGarden.effects.push(
+    ...Array.from({ length: 10 }, (_, index) => {
+      const angle = (Math.PI * 2 * index) / 10;
+      return {
+        x,
+        y,
+        vx: Math.cos(angle) * 13,
+        vy: Math.sin(angle) * 13 - 5,
+        startedAtMs: gameState.loop.lastTimestamp,
+      };
+    })
+  );
+  if (gameState.secretGarden.announcementElement) {
+    gameState.secretGarden.announcementElement.textContent =
+      `${key.name} collected. ${gameState.secretGarden.keysCollected} of 3 keys found.`;
+  }
+  updateSecretGardenHud();
+  updateSecretGardenInteractionPrompt();
+  return true;
+}
+
+function updateSecretGardenAdventure(timestamp) {
+  const garden = gameState.secretGarden;
+  garden.effects = garden.effects.filter(
+    (effect) => timestamp - effect.startedAtMs < 1050
+  );
+  if (garden.notice && timestamp - garden.notice.startedAtMs >= 1400) {
+    garden.notice = null;
+  }
+  if (garden.puzzle.isPlaying && timestamp >= garden.puzzle.nextFlashAtMs) {
+    if (garden.puzzle.flashIndex !== null) {
+      garden.puzzle.flashIndex = null;
+      garden.puzzle.nextFlashAtMs = timestamp + 180;
+    } else if (garden.puzzle.sequenceIndex < SECRET_GARDEN_PUZZLE.sequence.length) {
+      garden.puzzle.flashIndex =
+        SECRET_GARDEN_PUZZLE.sequence[garden.puzzle.sequenceIndex];
+      garden.puzzle.sequenceIndex += 1;
+      garden.puzzle.nextFlashAtMs = timestamp + 430;
+    } else {
+      garden.puzzle.isPlaying = false;
+      garden.puzzle.acceptingInput = true;
+      garden.puzzle.input = [];
+      updateSecretGardenHud();
+      updateSecretGardenInteractionPrompt();
+    }
+  }
+  if (
+    garden.fountainRestorationStartedAtMs !== null &&
+    !garden.fountainRestored &&
+    timestamp - garden.fountainRestorationStartedAtMs >= 1800
+  ) {
+    garden.fountainRestored = true;
+    garden.fountainRestorationStartedAtMs = null;
+    garden.fountainRestoredAtMs = timestamp;
+    const score = gameState.territory.score + 500;
+    if (!updateTerritoryHud(gameState.territory.capturedTileCount, score)) {
+      garden.fountainRestored = false;
+      return;
+    }
+    gameState.territory.score = score;
+    if (garden.announcementElement) {
+      garden.announcementElement.textContent =
+        "The magic fountain flows again. The whole garden blooms!";
+    }
+    updateSecretGardenHud();
+    completeLevel();
+  }
 }
 
 /**
@@ -1268,6 +2070,15 @@ function drawEnchantedBackdrop() {
  */
 function getTileBaseColor(tile) {
   const { palette } = GAME_CONFIG;
+  if (isEternalKingdom()) {
+    const eternalPalette = {
+      soil: ["#303a2e", "#313b2f", "#323c30"],
+      grass: ["#313b2e", "#323c2f", "#333d30"],
+      moss: ["#343e30", "#353f31", "#364032"],
+    };
+    const tileColors = eternalPalette[tile.tileType] || eternalPalette.grass;
+    return tileColors[tile.variant % tileColors.length];
+  }
   if (isEnchantedGarden()) {
     const enchantedPalette = {
       soil: ["#101b2c", "#142238", "#17263a"],
@@ -1308,16 +2119,18 @@ function drawGardenTiles() {
       ctx.fillRect(x, y, tileSize, tileSize);
 
       // Subtle checkerboard depth for crisp tile legibility
-      if ((row + col) % 2 === 0) {
+      if (!isEternalKingdom() && (row + col) % 2 === 0) {
         ctx.fillStyle = "rgba(255, 255, 255, 0.022)";
         ctx.fillRect(x, y, tileSize, tileSize);
       }
 
       // Soft top-edge highlight on each garden bed tile
-      ctx.fillStyle = isEnchantedGarden()
-        ? "rgba(182, 206, 255, 0.045)"
-        : "rgba(180, 248, 206, 0.035)";
-      ctx.fillRect(x + 1, y + 1, tileSize - 2, 2);
+      if (!isEternalKingdom()) {
+        ctx.fillStyle = isEnchantedGarden()
+          ? "rgba(182, 206, 255, 0.045)"
+          : "rgba(180, 248, 206, 0.035)";
+        ctx.fillRect(x + 1, y + 1, tileSize - 2, 2);
+      }
 
       const textureSeed = row * 73 + col * 29;
       if (tile.tileType === "soil") {
@@ -1344,8 +2157,9 @@ function drawGardenTiles() {
           const tuftSeed = textureSeed + tuft * 17;
           const tuftX = x + 4 + seededValue(tuftSeed + 3) * (tileSize - 8);
           const tuftY = y + 8 + seededValue(tuftSeed + 7) * (tileSize - 12);
-          ctx.strokeStyle =
-            isEnchantedGarden()
+          ctx.strokeStyle = isEternalKingdom()
+            ? "rgba(177, 186, 142, 0.2)"
+            : isEnchantedGarden()
               ? "rgba(134, 219, 211, 0.31)"
               : tile.tileType === "moss"
                 ? "rgba(116, 218, 125, 0.3)"
@@ -1367,8 +2181,11 @@ function drawGardenTiles() {
       if (seededValue(speckSeed) > 0.55) {
         const sx = x + 6 + seededValue(speckSeed + 3) * (tileSize - 12);
         const sy = y + 6 + seededValue(speckSeed + 7) * (tileSize - 12);
-        ctx.fillStyle =
-          tile.tileType === "soil"
+        ctx.fillStyle = isEternalKingdom()
+          ? tile.tileType === "soil"
+            ? "rgba(16, 17, 13, 0.22)"
+            : "rgba(190, 187, 146, 0.07)"
+          : tile.tileType === "soil"
             ? "rgba(8, 22, 15, 0.45)"
             : "rgba(140, 235, 178, 0.08)";
         ctx.beginPath();
@@ -1377,9 +2194,11 @@ function drawGardenTiles() {
       }
 
       if (tile.isCaptured) {
-        ctx.fillStyle = isEnchantedGarden()
-          ? "rgba(93, 171, 224, 0.23)"
-          : "rgba(49, 194, 113, 0.24)";
+        ctx.fillStyle = isEternalKingdom()
+          ? "rgba(145, 165, 126, 0.16)"
+          : isEnchantedGarden()
+            ? "rgba(93, 171, 224, 0.23)"
+            : "rgba(49, 194, 113, 0.24)";
         ctx.fillRect(x + 1, y + 1, tileSize - 2, tileSize - 2);
 
         if (tile.capturedAtMs !== null) {
@@ -1393,18 +2212,24 @@ function drawGardenTiles() {
             const pulse = Math.sin(progress * Math.PI);
             ctx.save();
             ctx.globalAlpha = fade;
-            ctx.shadowColor = isEnchantedGarden()
-              ? "rgba(132, 166, 255, 0.96)"
-              : "rgba(70, 255, 158, 0.9)";
-            ctx.shadowBlur = 7 + pulse * 15;
-            ctx.fillStyle = isEnchantedGarden()
-              ? `rgba(139, 190, 255, ${0.09 + pulse * 0.3})`
-              : `rgba(94, 255, 163, ${0.08 + pulse * 0.26})`;
+            ctx.shadowColor = isEternalKingdom()
+              ? "rgba(181, 190, 149, 0.32)"
+              : isEnchantedGarden()
+                ? "rgba(132, 166, 255, 0.96)"
+                : "rgba(70, 255, 158, 0.9)";
+            ctx.shadowBlur = isEternalKingdom() ? 2 + pulse * 2 : 7 + pulse * 15;
+            ctx.fillStyle = isEternalKingdom()
+              ? `rgba(174, 183, 142, ${0.035 + pulse * 0.07})`
+              : isEnchantedGarden()
+                ? `rgba(139, 190, 255, ${0.09 + pulse * 0.3})`
+                : `rgba(94, 255, 163, ${0.08 + pulse * 0.26})`;
             ctx.fillRect(x + 3, y + 3, tileSize - 6, tileSize - 6);
-            ctx.strokeStyle = isEnchantedGarden()
-              ? `rgba(211, 190, 255, ${0.48 + pulse * 0.48})`
-              : `rgba(164, 255, 198, ${0.45 + pulse * 0.5})`;
-            ctx.lineWidth = 1 + pulse * 1.5;
+            ctx.strokeStyle = isEternalKingdom()
+              ? `rgba(195, 199, 161, ${0.24 + pulse * 0.22})`
+              : isEnchantedGarden()
+                ? `rgba(211, 190, 255, ${0.48 + pulse * 0.48})`
+                : `rgba(164, 255, 198, ${0.45 + pulse * 0.5})`;
+            ctx.lineWidth = isEternalKingdom() ? 0.8 + pulse * 0.4 : 1 + pulse * 1.5;
             ctx.strokeRect(x + 3.5, y + 3.5, tileSize - 7, tileSize - 7);
             ctx.restore();
           }
@@ -2385,6 +3210,681 @@ function drawIslandAtmosphere() {
   }
 }
 
+function drawEternalGardenBackdrop() {
+  const { ctx, gridBounds } = gameState;
+  const { canvasWidth, canvasHeight } = GAME_CONFIG;
+  const ground = ctx.createLinearGradient(0, 0, canvasWidth, canvasHeight);
+  ground.addColorStop(0, "#26392d");
+  ground.addColorStop(0.52, "#17271f");
+  ground.addColorStop(1, "#101b16");
+  ctx.fillStyle = ground;
+  ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+
+  const skylight = ctx.createRadialGradient(
+    canvasWidth * 0.5,
+    canvasHeight * 0.2,
+    12,
+    canvasWidth * 0.5,
+    canvasHeight * 0.34,
+    canvasWidth * 0.7
+  );
+  skylight.addColorStop(0, "rgba(197, 184, 137, 0.12)");
+  skylight.addColorStop(0.58, "rgba(139, 158, 119, 0.045)");
+  skylight.addColorStop(1, "rgba(12, 21, 16, 0.22)");
+  ctx.fillStyle = skylight;
+  ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+
+  ctx.fillStyle = "#1b2b21";
+  ctx.fillRect(
+    gridBounds.offsetX - 7,
+    gridBounds.offsetY - 7,
+    gridBounds.width + 14,
+    gridBounds.height + 14
+  );
+  ctx.strokeStyle = "rgba(183, 166, 125, 0.44)";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(
+    gridBounds.offsetX - 6.5,
+    gridBounds.offsetY - 6.5,
+    gridBounds.width + 13,
+    gridBounds.height + 13
+  );
+  ctx.strokeStyle = "rgba(202, 190, 155, 0.12)";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(
+    gridBounds.offsetX - 2.5,
+    gridBounds.offsetY - 2.5,
+    gridBounds.width + 5,
+    gridBounds.height + 5
+  );
+}
+
+function drawEternalGardenLandscape() {
+  const { ctx, gridBounds } = gameState;
+  const { tileSize } = GAME_CONFIG.grid;
+  const center = (col, row) => ({
+    x: gridBounds.offsetX + col * tileSize + tileSize / 2,
+    y: gridBounds.offsetY + row * tileSize + tileSize / 2,
+  });
+  const paths = [
+    [center(15, 17), center(14, 14), center(15, 11), center(15, 8), center(15, 4), center(15, 0)],
+    [center(0, 8), center(4, 8), center(8, 7), center(11, 8), center(15, 8)],
+    [center(29, 9), center(25, 9), center(22, 8), center(19, 8), center(15, 8)],
+    [center(6, 0), center(7, 3), center(9, 4), center(11, 5)],
+    [center(24, 17), center(23, 14), center(21, 13), center(19, 11)],
+  ];
+
+  for (const [pathIndex, points] of paths.entries()) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(points[0].x, points[0].y);
+    for (let index = 1; index < points.length; index++) {
+      const previous = points[index - 1];
+      const current = points[index];
+      ctx.quadraticCurveTo(
+        (previous.x + current.x) / 2 + (pathIndex % 2 ? 4 : -4),
+        (previous.y + current.y) / 2,
+        current.x,
+        current.y
+      );
+    }
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.strokeStyle = "rgba(16, 20, 15, 0.42)";
+    ctx.lineWidth = pathIndex < 3 ? 23 : 15;
+    ctx.stroke();
+    ctx.strokeStyle = pathIndex < 3
+      ? "rgba(159, 146, 115, 0.38)"
+      : "rgba(139, 130, 103, 0.28)";
+    ctx.lineWidth = pathIndex < 3 ? 17 : 10;
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(220, 207, 173, 0.12)";
+    ctx.lineWidth = 1;
+    ctx.setLineDash([2, 7]);
+    ctx.stroke();
+    ctx.restore();
+
+    for (let step = 0; step < (pathIndex < 3 ? 18 : 10); step++) {
+      const progress = (step + 0.5) / (pathIndex < 3 ? 18 : 10);
+      const segment = Math.min(
+        points.length - 2,
+        Math.floor(progress * (points.length - 1))
+      );
+      const fraction = progress * (points.length - 1) - segment;
+      const start = points[segment];
+      const end = points[segment + 1];
+      const stoneX = start.x + (end.x - start.x) * fraction;
+      const stoneY = start.y + (end.y - start.y) * fraction;
+      const stoneSeed = step + pathIndex * 31;
+      ctx.fillStyle = step % 2 === 0
+        ? "rgba(207, 192, 154, 0.34)"
+        : "rgba(135, 132, 105, 0.32)";
+      ctx.beginPath();
+      ctx.ellipse(
+        stoneX,
+        stoneY,
+        3.2 + seededValue(stoneSeed + 7) * 1.8,
+        2 + seededValue(stoneSeed + 11),
+        seededValue(stoneSeed + 13) * 0.6,
+        0,
+        Math.PI * 2
+      );
+      ctx.fill();
+    }
+  }
+}
+
+function drawEternalGardenLandmarks() {
+  const { ctx, gridBounds } = gameState;
+  const { tileSize } = GAME_CONFIG.grid;
+  const center = (col, row) => ({
+    x: gridBounds.offsetX + col * tileSize + tileSize / 2,
+    y: gridBounds.offsetY + row * tileSize + tileSize / 2,
+  });
+  const time = gameState.loop.lastTimestamp * 0.001;
+
+  const palace = center(15, 1);
+  ctx.save();
+  ctx.translate(palace.x, palace.y);
+  ctx.fillStyle = "rgba(15, 21, 16, 0.25)";
+  ctx.beginPath();
+  ctx.ellipse(0, 13, 54, 9, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "rgba(123, 116, 94, 0.24)";
+  ctx.beginPath();
+  ctx.moveTo(-48, 16);
+  ctx.lineTo(-48, -12);
+  ctx.quadraticCurveTo(-43, -42, 0, -43);
+  ctx.quadraticCurveTo(43, -42, 48, -12);
+  ctx.lineTo(48, 16);
+  ctx.lineTo(36, 16);
+  ctx.lineTo(36, -12);
+  ctx.quadraticCurveTo(32, -31, 0, -32);
+  ctx.quadraticCurveTo(-32, -31, -36, -12);
+  ctx.lineTo(-36, 16);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = "rgba(165, 181, 145, 0.12)";
+  ctx.beginPath();
+  ctx.moveTo(-31, 12);
+  ctx.lineTo(-31, -12);
+  ctx.quadraticCurveTo(-26, -30, 0, -31);
+  ctx.quadraticCurveTo(26, -30, 31, -12);
+  ctx.lineTo(31, 12);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = "rgba(198, 185, 151, 0.38)";
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.strokeStyle = "rgba(205, 211, 176, 0.22)";
+  ctx.lineWidth = 0.8;
+  for (const paneX of [-20, 0, 20]) {
+    ctx.beginPath();
+    ctx.moveTo(paneX, -29);
+    ctx.lineTo(paneX, 12);
+    ctx.stroke();
+  }
+  ctx.beginPath();
+  ctx.moveTo(-31, -10);
+  ctx.quadraticCurveTo(0, -14, 31, -10);
+  ctx.stroke();
+  ctx.fillStyle = "#8c8269";
+  for (const columnX of [-44, -31, 31, 44]) {
+    ctx.fillRect(columnX - 2, -11, 4, 25);
+    ctx.fillRect(columnX - 4, 13, 8, 2);
+    ctx.fillRect(columnX - 3, -13, 6, 2);
+  }
+  ctx.restore();
+
+  drawEternalFountain(ctx, center(6, 4), time, 0.4);
+  drawEternalFountain(ctx, center(24, 13), time, 2.1);
+
+  const tree = center(15, 8);
+  ctx.save();
+  ctx.translate(tree.x, tree.y);
+  ctx.fillStyle = "rgba(11, 19, 14, 0.38)";
+  ctx.beginPath();
+  ctx.ellipse(0, 8, 23, 8, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const trunk = ctx.createLinearGradient(-7, 0, 8, 0);
+  trunk.addColorStop(0, "#5a4935");
+  trunk.addColorStop(0.5, "#887052");
+  trunk.addColorStop(1, "#574832");
+  ctx.fillStyle = trunk;
+  ctx.beginPath();
+  ctx.moveTo(-5, 9);
+  ctx.lineTo(-4, -15);
+  ctx.lineTo(-10, -24);
+  ctx.lineTo(-7, -27);
+  ctx.lineTo(0, -18);
+  ctx.lineTo(8, -27);
+  ctx.lineTo(11, -24);
+  ctx.lineTo(4, -14);
+  ctx.lineTo(5, 9);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = "rgba(203, 181, 139, 0.26)";
+  ctx.lineWidth = 0.8;
+  ctx.stroke();
+
+  const canopy = [
+    { x: -15, y: -26, rx: 15, ry: 12, color: "#536b4d" },
+    { x: 0, y: -38, rx: 17, ry: 14, color: "#617753" },
+    { x: 16, y: -26, rx: 15, ry: 12, color: "#53674b" },
+    { x: 0, y: -18, rx: 18, ry: 13, color: "#71805d" },
+  ];
+  for (const [index, lobe] of canopy.entries()) {
+    const sway = Math.sin(time * 0.42 + index * 1.3) * 0.7;
+    ctx.fillStyle = lobe.color;
+    ctx.beginPath();
+    ctx.ellipse(lobe.x + sway, lobe.y, lobe.rx, lobe.ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(188, 193, 148, 0.18)";
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(188, 193, 148, 0.2)";
+    ctx.beginPath();
+    ctx.moveTo(lobe.x + sway, lobe.y + lobe.ry * 0.55);
+    ctx.lineTo(lobe.x + sway, lobe.y - lobe.ry * 0.45);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawEternalFountain(ctx, position, time, phase) {
+  const { x, y } = position;
+  const ripple = Math.sin(time * 0.7 + phase) * 0.7;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = "rgba(12, 18, 14, 0.34)";
+  ctx.beginPath();
+  ctx.ellipse(0, 8, 19, 10, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#817a66";
+  ctx.strokeStyle = "rgba(211, 199, 164, 0.55)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.ellipse(0, 2, 18, 9, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#596c58";
+  ctx.beginPath();
+  ctx.ellipse(0, 1, 13, 5.4, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(184, 193, 158, 0.36)";
+  ctx.lineWidth = 0.9;
+  ctx.beginPath();
+  ctx.ellipse(0, 1, 7.5, 2.8, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.fillStyle = "#9a9074";
+  ctx.beginPath();
+  ctx.moveTo(-5, 1);
+  ctx.lineTo(-3, -9);
+  ctx.lineTo(3, -9);
+  ctx.lineTo(5, 1);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = "#b0a384";
+  ctx.beginPath();
+  ctx.ellipse(0, -9, 5.5, 2.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(211, 199, 164, 0.48)";
+  ctx.beginPath();
+  ctx.moveTo(0, -8);
+  ctx.quadraticCurveTo(-1.5, -12, ripple * 0.5, -15);
+  ctx.stroke();
+  ctx.fillStyle = "rgba(167, 181, 147, 0.42)";
+  ctx.beginPath();
+  ctx.ellipse(-4 + ripple, -4, 2.8, 1, -0.3, 0, Math.PI * 2);
+  ctx.ellipse(4 - ripple, -4, 2.8, 1, 0.3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawEternalGardenAtmosphere() {
+  const { ctx, gridBounds, loop } = gameState;
+  const time = loop.lastTimestamp * 0.001;
+  const leafColors = ["#9a8060", "#a68d68", "#9d7773", "#7d8864"];
+
+  for (let index = 0; index < 9; index++) {
+    const seed = index * 43.7 + 11;
+    const drift = time * (5 + (index % 3) * 1.2);
+    const x = gridBounds.offsetX + 20 +
+      ((seededValue(seed) * gridBounds.width + drift * (index % 2 ? 1 : -1)) %
+        gridBounds.width + gridBounds.width) % gridBounds.width;
+    const y = gridBounds.offsetY +
+      ((seededValue(seed + 9) * gridBounds.height + drift * 0.42) %
+        gridBounds.height);
+    ctx.save();
+    ctx.globalAlpha = 0.32 + seededValue(seed + 15) * 0.2;
+    ctx.translate(x, y);
+    ctx.rotate(time * (index % 2 ? 0.22 : -0.18) + seededValue(seed + 21) * 3);
+    ctx.fillStyle = leafColors[index % leafColors.length];
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 3.1, 1.35, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(221, 204, 165, 0.3)";
+    ctx.lineWidth = 0.45;
+    ctx.beginPath();
+    ctx.moveTo(-2.2, 0);
+    ctx.lineTo(2.2, 0);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  for (let index = 0; index < 3; index++) {
+    const phase = time * 0.18 + index * 2.1;
+    const x = gridBounds.offsetX + gridBounds.width * (0.25 + index * 0.24) +
+      Math.sin(phase) * 18;
+    const y = gridBounds.offsetY + gridBounds.height * (0.28 + (index % 2) * 0.34) +
+      Math.cos(phase * 0.8) * 12;
+    const wing = 2.1 + (Math.sin(time * 2 + index) + 1) * 0.45;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.globalAlpha = 0.56;
+    ctx.fillStyle = index === 1 ? "#c39a91" : "#c4b998";
+    ctx.beginPath();
+    ctx.ellipse(-2, -0.6, wing, 1.7, -0.35, 0, Math.PI * 2);
+    ctx.ellipse(2, -0.6, wing, 1.7, 0.35, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(44, 58, 43, 0.72)";
+    ctx.lineWidth = 0.75;
+    ctx.beginPath();
+    ctx.moveTo(0, -1.5);
+    ctx.lineTo(0, 1.6);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function drawSecretGardenPonds() {
+  const { ctx, gridBounds } = gameState;
+  const { tileSize } = GAME_CONFIG.grid;
+  const time = gameState.loop.lastTimestamp * 0.001;
+  const ponds = [
+    { col: 9, row: 4, rx: 30, ry: 16 },
+    { col: 19, row: 14, rx: 34, ry: 17 },
+  ];
+  for (const pond of ponds) {
+    const x = gridBounds.offsetX + (pond.col + 0.5) * tileSize;
+    const y = gridBounds.offsetY + (pond.row + 0.5) * tileSize;
+    ctx.save();
+    ctx.fillStyle = "rgba(12, 19, 14, 0.28)";
+    ctx.beginPath();
+    ctx.ellipse(x, y + 3, pond.rx + 3, pond.ry + 2, -0.08, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#526650";
+    ctx.beginPath();
+    ctx.ellipse(x, y, pond.rx, pond.ry, -0.08, 0, Math.PI * 2);
+    ctx.fill();
+    const water = ctx.createLinearGradient(x - pond.rx, y - pond.ry, x + pond.rx, y + pond.ry);
+    water.addColorStop(0, "#526d61");
+    water.addColorStop(0.55, "#718a78");
+    water.addColorStop(1, "#40594d");
+    ctx.fillStyle = water;
+    ctx.beginPath();
+    ctx.ellipse(x, y - 1, pond.rx - 3, pond.ry - 3, -0.08, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(217, 218, 183, 0.34)";
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.ellipse(
+      x - 5 + Math.sin(time * 0.45 + pond.col) * 2,
+      y - 4,
+      pond.rx * 0.43,
+      pond.ry * 0.32,
+      -0.08,
+      0.1,
+      2.5
+    );
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function drawSecretGardenMaze() {
+  const { ctx, gridBounds } = gameState;
+  const { tileSize } = GAME_CONFIG.grid;
+  const path = [
+    [20, 14], [21, 14], [22, 14], [22, 13], [22, 12], [23, 12],
+    [24, 12], [25, 12], [26, 12], [26, 11], [26, 10], [26, 9],
+  ];
+  for (const [col, row] of path) {
+    const x = gridBounds.offsetX + (col + 0.5) * tileSize;
+    const y = gridBounds.offsetY + (row + 0.5) * tileSize;
+    ctx.fillStyle = "rgba(181, 169, 137, 0.4)";
+    ctx.beginPath();
+    ctx.roundRect(x - 6, y - 3, 12, 6, 2);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(221, 211, 183, 0.24)";
+    ctx.lineWidth = 0.6;
+    ctx.stroke();
+  }
+  for (const tileKey of SECRET_GARDEN_MAZE_TILES) {
+    const [col, row] = tileKey.split(",").map(Number);
+    const x = gridBounds.offsetX + col * tileSize;
+    const y = gridBounds.offsetY + row * tileSize;
+    const hedge = ctx.createLinearGradient(x, y + 3, x, y + tileSize - 2);
+    hedge.addColorStop(0, "#607456");
+    hedge.addColorStop(0.55, "#4a6047");
+    hedge.addColorStop(1, "#344835");
+    ctx.save();
+    ctx.fillStyle = "rgba(10, 17, 12, 0.3)";
+    ctx.beginPath();
+    ctx.roundRect(x + 2, y + 5, tileSize - 4, tileSize - 4, 7);
+    ctx.fill();
+    ctx.fillStyle = hedge;
+    ctx.strokeStyle = "rgba(183, 190, 151, 0.32)";
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.roundRect(x + 2, y + 1, tileSize - 4, tileSize - 5, 7);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "rgba(188, 195, 154, 0.28)";
+    ctx.beginPath();
+    ctx.ellipse(x + 9, y + 8, 3.2, 1.8, -0.5, 0, Math.PI * 2);
+    ctx.ellipse(x + 18, y + 12, 3.4, 1.9, 0.55, 0, Math.PI * 2);
+    ctx.ellipse(x + 12, y + 20, 2.8, 1.6, -0.25, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+function drawSecretGardenKey(key, time) {
+  const { ctx, gridBounds } = gameState;
+  const { tileSize } = GAME_CONFIG.grid;
+  const x = gridBounds.offsetX + (key.col + 0.5) * tileSize;
+  const y = gridBounds.offsetY + (key.row + 0.5) * tileSize;
+  const nearby =
+    Math.abs(key.col - gameState.player.visualCol) +
+      Math.abs(key.row - gameState.player.visualRow) <=
+    3.5;
+  if (!nearby) {
+    return;
+  }
+  const shimmer = (Math.sin(time * 2.1 + key.col) + 1) * 0.5;
+  ctx.save();
+  ctx.translate(x, y + Math.sin(time * 1.8 + key.row) * 1.5);
+  ctx.globalAlpha = 0.5 + shimmer * 0.28;
+  ctx.shadowColor = "#d9c99c";
+  ctx.shadowBlur = 3 + shimmer * 4;
+  ctx.strokeStyle = "#d8c69b";
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.arc(-2, -3, 4, 0, Math.PI * 2);
+  ctx.moveTo(1, -1);
+  ctx.lineTo(5, 3);
+  ctx.lineTo(3, 5);
+  ctx.moveTo(4, 2);
+  ctx.lineTo(7, -1);
+  ctx.stroke();
+  ctx.fillStyle = "rgba(230, 215, 173, 0.38)";
+  ctx.beginPath();
+  ctx.arc(0, -11, 1.1 + shimmer * 0.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawSecretGardenObjects() {
+  const { ctx, gridBounds, secretGarden } = gameState;
+  const { tileSize } = GAME_CONFIG.grid;
+  const time = gameState.loop.lastTimestamp * 0.001;
+  const center = (col, row) => ({
+    x: gridBounds.offsetX + (col + 0.5) * tileSize,
+    y: gridBounds.offsetY + (row + 0.5) * tileSize,
+  });
+
+  const flowerBeds = [
+    { col: 3, row: 8, color: ETERNAL_FLOWER_COLORS[0].petals },
+    { col: 9, row: 15, color: ETERNAL_FLOWER_COLORS[1].petals },
+    { col: 18, row: 3, color: ETERNAL_FLOWER_COLORS[2].petals },
+    { col: 27, row: 5, color: ETERNAL_FLOWER_COLORS[3].petals },
+  ];
+  for (const [bedIndex, bed] of flowerBeds.entries()) {
+    const position = center(bed.col, bed.row);
+    ctx.save();
+    ctx.fillStyle = "rgba(37, 45, 31, 0.62)";
+    ctx.beginPath();
+    ctx.ellipse(position.x, position.y + 3, 12, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    for (let bloom = 0; bloom < 5; bloom += 1) {
+      ctx.save();
+      ctx.translate(
+        position.x + (bloom - 2) * 4.2,
+        position.y + (bloom % 2 ? 1 : -1)
+      );
+      ctx.scale(0.8, 0.8);
+      drawFlowerPatch(ctx, bed.color, "#d5c493");
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  for (const key of secretGarden.keys) {
+    if (!key.collected) {
+      drawSecretGardenKey(key, time);
+    }
+  }
+
+  const station = center(
+    SECRET_GARDEN_PUZZLE.station.col,
+    SECRET_GARDEN_PUZZLE.station.row
+  );
+  ctx.save();
+  ctx.fillStyle = "rgba(26, 34, 26, 0.74)";
+  ctx.strokeStyle = "rgba(192, 170, 144, 0.4)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.roundRect(station.x - 39, station.y - 17, 78, 35, 10);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#d2c7a8";
+  ctx.font = "600 7px Georgia, serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("FLOWER SONG", station.x, station.y + 11);
+  for (const [index, flower] of SECRET_GARDEN_PUZZLE.flowers.entries()) {
+    const position = center(flower.col, flower.row);
+    const isLit = secretGarden.puzzle.flashIndex === index;
+    const isEntered =
+      secretGarden.puzzle.active &&
+      secretGarden.puzzle.acceptingInput &&
+      secretGarden.puzzle.input.includes(index);
+    ctx.save();
+    ctx.translate(position.x, position.y);
+    if (isLit) {
+      ctx.fillStyle = "rgba(225, 214, 174, 0.22)";
+      ctx.shadowColor = "#e3d3a9";
+      ctx.shadowBlur = 11;
+      ctx.beginPath();
+      ctx.arc(0, 0, 10, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (isEntered) {
+      ctx.fillStyle = "rgba(158, 177, 139, 0.2)";
+      ctx.beginPath();
+      ctx.arc(0, 0, 8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    drawFlowerPatch(ctx, flower.color, "#d5c493");
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "#d7ceb3";
+    ctx.font = "600 7px system-ui, sans-serif";
+    ctx.fillText(String(index + 1), 0, 10);
+    ctx.restore();
+  }
+  ctx.restore();
+
+  const fountainPosition = center(
+    SECRET_GARDEN_FOUNTAIN.col,
+    SECRET_GARDEN_FOUNTAIN.row
+  );
+  drawEternalFountain(ctx, fountainPosition, time, 1.3);
+  const restorationProgress = secretGarden.fountainRestorationStartedAtMs === null
+    ? (secretGarden.fountainRestored ? 1 : 0)
+    : Math.min(
+        1,
+        Math.max(
+          0,
+          (gameState.loop.lastTimestamp -
+            secretGarden.fountainRestorationStartedAtMs) /
+            1800
+        )
+      );
+  if (restorationProgress > 0) {
+    ctx.save();
+    ctx.globalAlpha = 0.25 + restorationProgress * 0.55;
+    ctx.fillStyle = "#9eafa0";
+    ctx.beginPath();
+    ctx.ellipse(
+      fountainPosition.x,
+      fountainPosition.y + 1,
+      11 + restorationProgress * 4,
+      4 + restorationProgress * 2,
+      0,
+      0,
+      Math.PI * 2
+    );
+    ctx.fill();
+    ctx.strokeStyle = "rgba(220, 226, 200, 0.58)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.ellipse(
+      fountainPosition.x,
+      fountainPosition.y + 1,
+      14 + Math.sin(time * 1.2) * 1.5,
+      6 + Math.sin(time * 1.2) * 0.6,
+      0,
+      0,
+      Math.PI * 2
+    );
+    ctx.stroke();
+    ctx.restore();
+  }
+  if (secretGarden.fountainRestored) {
+    const bloomLocations = [
+      [24, 8], [25, 7], [27, 8], [28, 10], [25, 11], [27, 12],
+      [23, 10], [24, 12], [27, 6], [22, 8], [28, 13], [24, 6],
+    ];
+    const bloomProgress = Math.min(
+      1,
+      Math.max(
+        0,
+        (gameState.loop.lastTimestamp - secretGarden.fountainRestoredAtMs) / 1200
+      )
+    );
+    for (const [index, [col, row]] of bloomLocations.entries()) {
+      const position = center(col, row);
+      ctx.save();
+      ctx.globalAlpha = bloomProgress * 0.78;
+      ctx.translate(position.x, position.y);
+      ctx.scale(0.35 + bloomProgress * 0.65, 0.35 + bloomProgress * 0.65);
+      ctx.translate(-position.x, -position.y);
+      drawFlowerPatch(ctx, ETERNAL_FLOWER_COLORS[index % ETERNAL_FLOWER_COLORS.length].petals, "#d5c493");
+      ctx.restore();
+    }
+  }
+
+  for (const effect of secretGarden.effects) {
+    const progress = Math.min(
+      1,
+      (gameState.loop.lastTimestamp - effect.startedAtMs) / 1050
+    );
+    ctx.save();
+    ctx.globalAlpha = 1 - progress;
+    ctx.fillStyle = "#d4c49e";
+    ctx.beginPath();
+    ctx.arc(
+      effect.x + effect.vx * progress,
+      effect.y + effect.vy * progress + 10 * progress * progress,
+      1.5 + (1 - progress) * 1.4,
+      0,
+      Math.PI * 2
+    );
+    ctx.fill();
+    ctx.restore();
+  }
+  if (secretGarden.notice) {
+    const progress = Math.min(
+      1,
+      (gameState.loop.lastTimestamp - secretGarden.notice.startedAtMs) / 1400
+    );
+    ctx.save();
+    ctx.globalAlpha = 1 - progress;
+    ctx.fillStyle = "#e2d7bd";
+    ctx.font = "700 11px Georgia, serif";
+    ctx.textAlign = "center";
+    ctx.fillText(
+      secretGarden.notice.text,
+      secretGarden.notice.x,
+      secretGarden.notice.y - 15 - progress * 16
+    );
+    ctx.restore();
+  }
+}
+
 /**
  * Draws inset ponds and worn stone walks beneath the readable grid lines.
  */
@@ -2828,17 +4328,23 @@ function drawActiveTileHighlight(col, row, opacity) {
 
   ctx.save();
   ctx.globalAlpha = opacity;
-  ctx.shadowColor = isEnchantedGarden()
-    ? "rgba(117, 184, 255, 0.68)"
-    : "rgba(76, 227, 150, 0.5)";
-  ctx.shadowBlur = 9;
-  ctx.fillStyle = isEnchantedGarden()
-    ? "rgba(73, 158, 197, 0.16)"
-    : "rgba(52, 190, 118, 0.12)";
+  ctx.shadowColor = isEternalKingdom()
+    ? "rgba(164, 179, 137, 0.22)"
+    : isEnchantedGarden()
+      ? "rgba(117, 184, 255, 0.68)"
+      : "rgba(76, 227, 150, 0.5)";
+  ctx.shadowBlur = isEternalKingdom() ? 2 : 9;
+  ctx.fillStyle = isEternalKingdom()
+    ? "rgba(143, 166, 126, 0.1)"
+    : isEnchantedGarden()
+      ? "rgba(73, 158, 197, 0.16)"
+      : "rgba(52, 190, 118, 0.12)";
   ctx.fillRect(x + 3, y + 3, tileSize - 6, tileSize - 6);
-  ctx.strokeStyle = isEnchantedGarden()
-    ? "rgba(141, 207, 255, 0.82)"
-    : "rgba(113, 244, 174, 0.62)";
+  ctx.strokeStyle = isEternalKingdom()
+    ? "rgba(186, 195, 154, 0.56)"
+    : isEnchantedGarden()
+      ? "rgba(141, 207, 255, 0.82)"
+      : "rgba(113, 244, 174, 0.62)";
   ctx.lineWidth = 1.4;
   ctx.strokeRect(x + 2.5, y + 2.5, tileSize - 5, tileSize - 5);
   ctx.restore();
@@ -2874,7 +4380,9 @@ function drawHoveredTile() {
   const y = gridBounds.offsetY + hoveredTile.row * tileSize;
 
   ctx.save();
-  ctx.strokeStyle = "rgba(169, 255, 207, 0.88)";
+  ctx.strokeStyle = isEternalKingdom()
+    ? "rgba(205, 194, 162, 0.68)"
+    : "rgba(169, 255, 207, 0.88)";
   ctx.lineWidth = 1.4;
   ctx.setLineDash([3, 2]);
   ctx.strokeRect(x + 5.5, y + 5.5, tileSize - 11, tileSize - 11);
@@ -2922,20 +4430,26 @@ function drawCapturePath() {
     ctx.lineTo(playerX, playerY);
   }
 
-  ctx.shadowColor = isEnchantedGarden()
-    ? "rgba(141, 126, 255, 0.96)"
-    : "rgba(63, 255, 151, 0.9)";
-  ctx.shadowBlur = 11 + pulse * 7;
-  ctx.strokeStyle = isEnchantedGarden()
-    ? `rgba(125, 221, 255, ${0.48 + pulse * 0.22})`
-    : `rgba(51, 238, 131, ${0.42 + pulse * 0.18})`;
+  ctx.shadowColor = isEternalKingdom()
+    ? "rgba(161, 181, 139, 0.28)"
+    : isEnchantedGarden()
+      ? "rgba(141, 126, 255, 0.96)"
+      : "rgba(63, 255, 151, 0.9)";
+  ctx.shadowBlur = isEternalKingdom() ? 1 : 11 + pulse * 7;
+  ctx.strokeStyle = isEternalKingdom()
+    ? `rgba(152, 177, 132, ${0.38 + pulse * 0.08})`
+    : isEnchantedGarden()
+      ? `rgba(125, 221, 255, ${0.48 + pulse * 0.22})`
+      : `rgba(51, 238, 131, ${0.42 + pulse * 0.18})`;
   ctx.lineWidth = 7;
   ctx.stroke();
 
-  ctx.shadowBlur = 5 + pulse * 4;
-  ctx.strokeStyle = isEnchantedGarden()
-    ? `rgba(226, 192, 255, ${0.78 + pulse * 0.18})`
-    : `rgba(117, 255, 176, ${0.78 + pulse * 0.18})`;
+  ctx.shadowBlur = isEternalKingdom() ? 0 : 5 + pulse * 4;
+  ctx.strokeStyle = isEternalKingdom()
+    ? `rgba(207, 194, 159, ${0.58 + pulse * 0.08})`
+    : isEnchantedGarden()
+      ? `rgba(226, 192, 255, ${0.78 + pulse * 0.18})`
+      : `rgba(117, 255, 176, ${0.78 + pulse * 0.18})`;
   ctx.lineWidth = 2.5;
   ctx.stroke();
   ctx.restore();
@@ -2982,14 +4496,18 @@ function drawCaptureCompletionEffect() {
       ctx.lineTo(x, y);
     }
   }
-  ctx.shadowColor = isEnchantedGarden()
-    ? "rgba(132, 154, 255, 0.98)"
-    : "rgba(92, 255, 165, 0.95)";
-  ctx.shadowBlur = isEnchantedGarden() ? 26 : 22;
-  ctx.strokeStyle = isEnchantedGarden()
-    ? "rgba(184, 222, 255, 0.98)"
-    : "rgba(157, 255, 194, 0.95)";
-  ctx.lineWidth = 4;
+  ctx.shadowColor = isEternalKingdom()
+    ? "rgba(170, 182, 146, 0.36)"
+    : isEnchantedGarden()
+      ? "rgba(132, 154, 255, 0.98)"
+      : "rgba(92, 255, 165, 0.95)";
+  ctx.shadowBlur = isEternalKingdom() ? 1 : isEnchantedGarden() ? 26 : 22;
+  ctx.strokeStyle = isEternalKingdom()
+    ? "rgba(193, 196, 159, 0.64)"
+    : isEnchantedGarden()
+      ? "rgba(184, 222, 255, 0.98)"
+      : "rgba(157, 255, 194, 0.95)";
+  ctx.lineWidth = isEternalKingdom() ? 2 : 4;
   ctx.stroke();
 
   const radius = 7 + progress * 18;
@@ -3001,9 +4519,18 @@ function drawCaptureCompletionEffect() {
     centerY,
     radius
   );
-  closureGlow.addColorStop(0, "rgba(198, 255, 216, 0.9)");
-  closureGlow.addColorStop(0.35, "rgba(96, 255, 163, 0.52)");
-  closureGlow.addColorStop(1, "rgba(76, 227, 150, 0)");
+  closureGlow.addColorStop(
+    0,
+    isEternalKingdom() ? "rgba(214, 205, 171, 0.32)" : "rgba(198, 255, 216, 0.9)"
+  );
+  closureGlow.addColorStop(
+    0.35,
+    isEternalKingdom() ? "rgba(154, 177, 134, 0.22)" : "rgba(96, 255, 163, 0.52)"
+  );
+  closureGlow.addColorStop(
+    1,
+    isEternalKingdom() ? "rgba(145, 161, 122, 0)" : "rgba(76, 227, 150, 0)"
+  );
   ctx.fillStyle = closureGlow;
   ctx.beginPath();
   ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
@@ -3040,9 +4567,11 @@ function drawGridLines() {
 
   ctx.save();
   ctx.lineWidth = 1;
-  ctx.strokeStyle = isEnchantedGarden()
-    ? "rgba(159, 211, 227, 0.17)"
-    : GAME_CONFIG.palette.gridLineLight;
+  ctx.strokeStyle = isEternalKingdom()
+    ? "rgba(191, 184, 151, 0.085)"
+    : isEnchantedGarden()
+      ? "rgba(159, 211, 227, 0.17)"
+      : GAME_CONFIG.palette.gridLineLight;
 
   // Vertical grid lines
   for (let col = 1; col < cols; col++) {
@@ -3063,15 +4592,20 @@ function drawGridLines() {
   }
 
   // Crisp outer boundary around the playable garden area
-  const borderPulse =
-    0.55 + (Math.sin(gameState.loop.lastTimestamp * 0.0017) + 1) * 0.18;
-  ctx.shadowColor = isEnchantedGarden()
-    ? `rgba(125, 205, 255, ${borderPulse})`
-    : `rgba(238, 209, 122, ${borderPulse})`;
-  ctx.shadowBlur = 7 + borderPulse * 9;
-  ctx.strokeStyle = isEnchantedGarden()
-    ? `rgba(174, 221, 255, ${0.44 + borderPulse * 0.44})`
-    : `rgba(255, 224, 139, ${0.42 + borderPulse * 0.42})`;
+  const borderPulse = isEternalKingdom()
+    ? 0
+    : 0.55 + (Math.sin(gameState.loop.lastTimestamp * 0.0017) + 1) * 0.18;
+  ctx.shadowColor = isEternalKingdom()
+    ? "rgba(177, 164, 129, 0.28)"
+    : isEnchantedGarden()
+      ? `rgba(125, 205, 255, ${borderPulse})`
+      : `rgba(238, 209, 122, ${borderPulse})`;
+  ctx.shadowBlur = isEternalKingdom() ? 0 : 7 + borderPulse * 9;
+  ctx.strokeStyle = isEternalKingdom()
+    ? "rgba(190, 177, 140, 0.5)"
+    : isEnchantedGarden()
+      ? `rgba(174, 221, 255, ${0.44 + borderPulse * 0.44})`
+      : `rgba(255, 224, 139, ${0.42 + borderPulse * 0.42})`;
   ctx.lineWidth = 2;
   ctx.strokeRect(offsetX + 0.5, offsetY + 0.5, width - 1, height - 1);
   ctx.restore();
@@ -3100,7 +4634,9 @@ function drawLeafCluster(ctx, color) {
   ctx.fill();
 
   // Delicate center highlight vein
-  ctx.strokeStyle = "rgba(220, 255, 232, 0.35)";
+  ctx.strokeStyle = isEternalKingdom()
+    ? "rgba(203, 199, 168, 0.24)"
+    : "rgba(220, 255, 232, 0.35)";
   ctx.lineWidth = 0.8;
   ctx.beginPath();
   ctx.moveTo(-4, -3);
@@ -3115,7 +4651,7 @@ function drawLeafCluster(ctx, color) {
  * @param {string} color
  */
 function drawSprout(ctx, color) {
-  ctx.strokeStyle = "#3aa86b";
+  ctx.strokeStyle = isEternalKingdom() ? "#748365" : "#3aa86b";
   ctx.lineWidth = 1.2;
   ctx.beginPath();
   ctx.moveTo(0, 5);
@@ -3137,7 +4673,7 @@ function drawSprout(ctx, color) {
  */
 function drawFlowerPatch(ctx, petalColor, centerColor) {
   // Small basal foliage beneath the blossom
-  ctx.fillStyle = "#2b8050";
+  ctx.fillStyle = isEternalKingdom() ? "#687759" : "#2b8050";
   ctx.beginPath();
   ctx.ellipse(-3.5, 3, 3.6, 1.7, -0.45, 0, Math.PI * 2);
   ctx.ellipse(3.5, 3, 3.6, 1.7, 0.45, 0, Math.PI * 2);
@@ -3186,22 +4722,26 @@ function drawMushrooms(ctx, capColor) {
   ctx.ellipse(0, 5, 7, 2, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.fillStyle = "#e7d8b2";
+  ctx.fillStyle = isEternalKingdom() ? "#c7b99b" : "#e7d8b2";
   ctx.beginPath();
   ctx.roundRect(-3.2, -1, 2.4, 5, 1);
   ctx.roundRect(2, 0, 2, 4, 1);
   ctx.fill();
 
   ctx.fillStyle = capColor;
-  ctx.shadowColor = "rgba(238, 209, 122, 0.42)";
-  ctx.shadowBlur = 4;
+  ctx.shadowColor = isEternalKingdom()
+    ? "rgba(174, 151, 129, 0.12)"
+    : "rgba(238, 209, 122, 0.42)";
+  ctx.shadowBlur = isEternalKingdom() ? 0 : 4;
   ctx.beginPath();
   ctx.ellipse(-2, -1.5, 4.5, 2.8, -0.08, Math.PI, Math.PI * 2);
   ctx.ellipse(3, -0.5, 3.2, 2.1, 0.08, Math.PI, Math.PI * 2);
   ctx.fill();
   ctx.shadowBlur = 0;
 
-  ctx.fillStyle = "rgba(255, 246, 218, 0.85)";
+  ctx.fillStyle = isEternalKingdom()
+    ? "rgba(219, 204, 174, 0.48)"
+    : "rgba(255, 246, 218, 0.85)";
   ctx.beginPath();
   ctx.arc(-3.5, -2.2, 0.7, 0, Math.PI * 2);
   ctx.arc(2.5, -1.2, 0.55, 0, Math.PI * 2);
@@ -3214,16 +4754,22 @@ function drawMushrooms(ctx, capColor) {
  * @param {number} shade
  */
 function drawMiniTree(ctx, shade) {
-  const canopy = shade > 0.5 ? ["#3c9b57", "#267744", "#72b94f"] : ["#347f4c", "#1f603a", "#5aa04b"];
+  const canopy = isEternalKingdom()
+    ? shade > 0.5
+      ? ["#647b58", "#53694e", "#82906a"]
+      : ["#596f50", "#4b6147", "#778764"]
+    : shade > 0.5
+      ? ["#3c9b57", "#267744", "#72b94f"]
+      : ["#347f4c", "#1f603a", "#5aa04b"];
   ctx.fillStyle = "rgba(2, 10, 6, 0.38)";
   ctx.beginPath();
   ctx.ellipse(0, 7, 9.5, 3.2, 0, 0, Math.PI * 2);
   ctx.fill();
 
   const trunk = ctx.createLinearGradient(-2, 0, 3, 0);
-  trunk.addColorStop(0, "#66492c");
-  trunk.addColorStop(0.55, "#a57443");
-  trunk.addColorStop(1, "#57391f");
+  trunk.addColorStop(0, isEternalKingdom() ? "#5d513d" : "#66492c");
+  trunk.addColorStop(0.55, isEternalKingdom() ? "#8b7655" : "#a57443");
+  trunk.addColorStop(1, isEternalKingdom() ? "#514834" : "#57391f");
   ctx.fillStyle = trunk;
   ctx.beginPath();
   ctx.moveTo(-2, 7);
@@ -3244,12 +4790,16 @@ function drawMiniTree(ctx, shade) {
     ctx.beginPath();
     ctx.arc(lobe.x, lobe.y, lobe.radius, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = "rgba(183, 243, 145, 0.25)";
+    ctx.strokeStyle = isEternalKingdom()
+      ? "rgba(190, 196, 158, 0.2)"
+      : "rgba(183, 243, 145, 0.25)";
     ctx.lineWidth = 0.7;
     ctx.stroke();
   }
 
-  ctx.fillStyle = "rgba(205, 255, 164, 0.48)";
+  ctx.fillStyle = isEternalKingdom()
+    ? "rgba(192, 198, 155, 0.3)"
+    : "rgba(205, 255, 164, 0.48)";
   ctx.beginPath();
   ctx.arc(-1.4, -10.3, 1.1, 0, Math.PI * 2);
   ctx.arc(5, -5.7, 0.8, 0, Math.PI * 2);
@@ -3262,7 +4812,13 @@ function drawMiniTree(ctx, shade) {
  * @param {number} shade
  */
 function drawBush(ctx, shade) {
-  const baseColor = shade > 0.5 ? "#3d9650" : "#286d40";
+  const baseColor = isEternalKingdom()
+    ? shade > 0.5
+      ? "#617454"
+      : "#4d6549"
+    : shade > 0.5
+      ? "#3d9650"
+      : "#286d40";
   ctx.fillStyle = "rgba(2, 10, 6, 0.38)";
   ctx.beginPath();
   ctx.ellipse(0, 5, 9, 3, 0, 0, Math.PI * 2);
@@ -3273,12 +4829,16 @@ function drawBush(ctx, shade) {
   ctx.arc(0, -1.5, 6.3, 0, Math.PI * 2);
   ctx.arc(5, 1, 4.7, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = "rgba(153, 226, 112, 0.62)";
+  ctx.fillStyle = isEternalKingdom()
+    ? "rgba(164, 176, 132, 0.3)"
+    : "rgba(153, 226, 112, 0.62)";
   ctx.beginPath();
   ctx.ellipse(-1.5, -4.1, 2.8, 1.2, -0.5, 0, Math.PI * 2);
   ctx.ellipse(4.2, -1.3, 2.2, 1, 0.35, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = "rgba(238, 209, 122, 0.82)";
+  ctx.fillStyle = isEternalKingdom()
+    ? "rgba(190, 169, 132, 0.48)"
+    : "rgba(238, 209, 122, 0.82)";
   ctx.beginPath();
   ctx.arc(-4.7, 0, 0.8, 0, Math.PI * 2);
   ctx.arc(3.2, 2, 0.75, 0, Math.PI * 2);
@@ -3403,7 +4963,17 @@ function drawAncientTree(ctx, shade, time) {
 function drawGuard(guard) {
   const { ctx, gridBounds } = gameState;
   const { tileSize } = GAME_CONFIG.grid;
-  const colors = guard.appearance;
+  const colors = isEternalKingdom()
+    ? {
+        ...guard.appearance,
+        body: "#594f40",
+        bodyHighlight: "#897a60",
+        hat: guard.theme === "fern" ? "#52674d" : "#795e5b",
+        hatHighlight: guard.theme === "fern" ? "#81906b" : "#ad847a",
+        accent: "#c5b18a",
+        eyes: "#e5d7b6",
+      }
+    : guard.appearance;
   const centerX = gridBounds.offsetX + guard.visualCol * tileSize + tileSize / 2;
   const centerY = gridBounds.offsetY + guard.visualRow * tileSize + tileSize / 2;
   const bob = Math.sin(guard.idlePhase) * 1.1;
@@ -3516,8 +5086,12 @@ function drawGardenDecorations() {
       ctx.scale(decor.scale * bloom, decor.scale * bloom);
 
       if (decor.kind === "flower") {
-        ctx.shadowColor = "rgba(238, 209, 122, 0.48)";
-        ctx.shadowBlur = 2 + (Math.sin(animationTime * 2 + row + col) + 1) * 1.5;
+        ctx.shadowColor = isEternalKingdom()
+          ? "rgba(189, 154, 145, 0.16)"
+          : "rgba(238, 209, 122, 0.48)";
+        ctx.shadowBlur = isEternalKingdom()
+          ? 0
+          : 2 + (Math.sin(animationTime * 2 + row + col) + 1) * 1.5;
         drawFlowerPatch(ctx, decor.petals, decor.center);
       } else if (decor.kind === "glowFlower" || decor.kind === "starBloom") {
         const shimmer = (Math.sin(animationTime * 2.2 + row + col) + 1) * 0.5;
@@ -4098,17 +5672,21 @@ function drawCollectibleFlowers() {
       tileSize / 2 +
       Math.sin(time * 2.4 + flower.col) * 1.3;
     const pulse = (Math.sin(time * 3 + flower.row * 0.7) + 1) * 0.5;
-    const glowColor = isEnchantedGarden()
-      ? "rgba(159, 185, 255, 0.82)"
-      : "rgba(255, 219, 118, 0.68)";
+    const glowColor = isEternalKingdom()
+      ? "rgba(201, 168, 157, 0.34)"
+      : isEnchantedGarden()
+        ? "rgba(159, 185, 255, 0.82)"
+        : "rgba(255, 219, 118, 0.68)";
 
     ctx.save();
     ctx.translate(x, y);
-    ctx.fillStyle = isEnchantedGarden()
-      ? "rgba(142, 172, 255, 0.18)"
-      : "rgba(255, 222, 130, 0.14)";
+    ctx.fillStyle = isEternalKingdom()
+      ? "rgba(190, 160, 146, 0.055)"
+      : isEnchantedGarden()
+        ? "rgba(142, 172, 255, 0.18)"
+        : "rgba(255, 222, 130, 0.14)";
     ctx.shadowColor = glowColor;
-    ctx.shadowBlur = 8 + pulse * 8;
+    ctx.shadowBlur = isEternalKingdom() ? 1 : 8 + pulse * 8;
     ctx.beginPath();
     ctx.arc(0, 0, 8 + pulse, 0, Math.PI * 2);
     ctx.fill();
@@ -4120,7 +5698,7 @@ function drawCollectibleFlowers() {
     ctx.stroke();
     ctx.scale(0.9, 0.9);
     ctx.shadowColor = glowColor;
-    ctx.shadowBlur = 5 + pulse * 5;
+    ctx.shadowBlur = isEternalKingdom() ? 0 : 5 + pulse * 5;
     drawFlowerPatch(ctx, flower.petals, flower.center);
     ctx.restore();
   }
@@ -4159,13 +5737,16 @@ function collectFlowerAtTile(col, row) {
     GAME_CONFIG.grid.tileSize / 2;
   const name = isEnchantedGarden() ? flower.magicalName : flower.name;
   const startedAtMs = gameState.loop.lastTimestamp;
-  const colors = isEnchantedGarden()
-    ? ["#a6f5f2", "#d9a8ff", "#83caff", "#fff0a8"]
-    : ["#f5e6a8", "#f7c7d4", "#d7e8ff", "#ffd99c"];
+  const colors = isEternalKingdom()
+    ? ETERNAL_FLOWER_COLORS.map((flowerColor) => flowerColor.petals)
+    : isEnchantedGarden()
+      ? ["#a6f5f2", "#d9a8ff", "#83caff", "#fff0a8"]
+      : ["#f5e6a8", "#f7c7d4", "#d7e8ff", "#ffd99c"];
+  const particleCount = isEternalKingdom() ? 5 : 10;
 
   gameState.flowerCollection.effects.push(
-    ...Array.from({ length: 10 }, (_, index) => {
-      const angle = (Math.PI * 2 * index) / 10;
+    ...Array.from({ length: particleCount }, (_, index) => {
+      const angle = (Math.PI * 2 * index) / particleCount;
       return {
         x: centerX,
         y: centerY,
@@ -4224,7 +5805,7 @@ function drawFlowerCollectionEffects() {
     ctx.globalAlpha = fade;
     ctx.fillStyle = particle.color;
     ctx.shadowColor = particle.color;
-    ctx.shadowBlur = 7;
+    ctx.shadowBlur = isEternalKingdom() ? 0 : 7;
     ctx.beginPath();
     ctx.arc(x, y, 1.2 + fade * 1.4, 0, Math.PI * 2);
     ctx.fill();
@@ -4247,18 +5828,22 @@ function drawFlowerCollectionEffects() {
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   const width = ctx.measureText(notice.text).width + 18;
-  ctx.fillStyle = "rgba(7, 24, 25, 0.9)";
-  ctx.strokeStyle = isEnchantedGarden()
-    ? "rgba(164, 191, 255, 0.85)"
-    : "rgba(255, 220, 130, 0.82)";
+  ctx.fillStyle = isEternalKingdom()
+    ? "rgba(29, 39, 31, 0.92)"
+    : "rgba(7, 24, 25, 0.9)";
+  ctx.strokeStyle = isEternalKingdom()
+    ? "rgba(190, 166, 147, 0.55)"
+    : isEnchantedGarden()
+      ? "rgba(164, 191, 255, 0.85)"
+      : "rgba(255, 220, 130, 0.82)";
   ctx.shadowColor = ctx.strokeStyle;
-  ctx.shadowBlur = 9;
+  ctx.shadowBlur = isEternalKingdom() ? 0 : 9;
   ctx.beginPath();
   ctx.roundRect(notice.x - width / 2, y - 11, width, 22, 8);
   ctx.fill();
   ctx.stroke();
   ctx.shadowBlur = 0;
-  ctx.fillStyle = "#fff4d1";
+  ctx.fillStyle = isEternalKingdom() ? "#ded2b7" : "#fff4d1";
   ctx.fillText(notice.text, notice.x, y);
   ctx.restore();
 }
@@ -4587,7 +6172,9 @@ function triggerGameOver() {
         ? "autumn"
         : isEnchantedGarden()
           ? "enchanted"
-          : "conservatory";
+          : isEternalKingdom()
+            ? "eternal"
+            : "conservatory";
     gameOverOverlay.hidden = false;
     const retryButton = document.getElementById("gameOverRetryBtn");
     if (retryButton) {
@@ -4600,12 +6187,13 @@ function triggerGameOver() {
  * Resets the current level without starting another animation loop or listeners.
  * @param {boolean} preserveScore
  */
-function restartCurrentLevel(preserveScore = gameState.currentLevel > 1) {
+function restartCurrentLevel(preserveScore = true) {
   gameState.isGameOver = false;
   gameState.isLevelComplete = false;
   gameState.input.heldDirections = [];
   gameState.input.queuedDirection = null;
   initializeIslandAdventure();
+  initializeSecretGardenAdventure();
   createGardenGrid();
   initializeFlowers();
   initializeForestAdventure();
@@ -4652,14 +6240,18 @@ function restartCurrentLevel(preserveScore = gameState.currentLevel > 1) {
  * Starts a new game from Level 1 and resets the cumulative score.
  */
 function startNewGame() {
+  gameState.progress.unlockedLevel = 1;
+  gameState.progress.completedLevelIds = [];
+  gameState.progress.hasProgress = false;
   gameState.currentLevel = 1;
-  gameState.isGameStarted = false;
-  restartCurrentLevel(false);
-  showLevelIntroOverlay();
+  gameState.territory.score = 0;
+  gameState.progress.confirmationReturnToMap = false;
+  gameState.progress.confirmationReturnToGame = false;
+  startSelectedLevel(1);
 }
 
 function replayCurrentLevel() {
-  restartCurrentLevel(gameState.currentLevel > 1);
+  startSelectedLevel(gameState.currentLevel);
 }
 
 /**
@@ -4675,10 +6267,25 @@ function completeLevel() {
     : isAutumnForest()
       ? gameState.forestAdventure.trees.length === FOREST_TREES.length &&
         gameState.forestAdventure.trees.every((tree) => tree.restored)
+      : isSecretGarden()
+        ? gameState.secretGarden.fountainRestored &&
+          gameState.secretGarden.keysCollected === SECRET_GARDEN_KEYS.length &&
+          gameState.secretGarden.puzzle.solved
       : gameState.territory.capturedTileCount >= getTerritoryTargetCount();
   if (!objectiveComplete) {
     return;
   }
+
+  const completedId = getLevelId(gameState.currentLevel);
+  if (!gameState.progress.completedLevelIds.includes(completedId)) {
+    gameState.progress.completedLevelIds.push(completedId);
+  }
+  gameState.progress.unlockedLevel = Math.max(
+    gameState.progress.unlockedLevel,
+    Math.min(LEVEL_CONFIG.length, gameState.currentLevel + 1)
+  );
+  saveProgress();
+  updateWorldMap();
 
   gameState.isLevelComplete = true;
   gameState.input.heldDirections = [];
@@ -4707,55 +6314,7 @@ function advanceToNextLevel() {
   ) {
     return;
   }
-
-  gameState.currentLevel += 1;
-  gameState.isLevelComplete = false;
-  gameState.isGameOver = false;
-  gameState.isGameStarted =
-    gameState.currentLevel !== 2 &&
-    gameState.currentLevel !== 3 &&
-    gameState.currentLevel !== 4;
-  gameState.input.heldDirections = [];
-  gameState.input.queuedDirection = null;
-  initializeIslandAdventure();
-  createGardenGrid();
-  initializeFlowers();
-  initializeForestAdventure();
-  initGuards();
-  clearCapturePath();
-  gameState.territory.capturedTileCount = 0;
-  gameState.captureEffects.startedAtMs = null;
-  gameState.captureEffects.path = [];
-  gameState.hud.territoryAnimation = {
-    from: 0,
-    to: 0,
-    startedAtMs: gameState.loop.lastTimestamp,
-    durationMs: gameState.hud.territoryAnimation.durationMs,
-  };
-  if (gameState.hud.scoreAnimation) {
-    gameState.hud.scoreAnimation.cancel();
-    gameState.hud.scoreAnimation = null;
-  }
-
-  initPlayer();
-  updateLevelHud();
-  updateTerritoryHud(0, gameState.territory.score);
-  updateLevelButton();
-  hideLevelCompleteOverlay();
-  hideGameOverOverlay();
-  updateLevelTheme();
-
-  const statusElement = document.getElementById("statusValue");
-  if (statusElement) {
-    statusElement.textContent = "Ready";
-  }
-
-  if (!gameState.isGameStarted) {
-    showLevelIntroOverlay();
-  } else {
-    hideLevelIntroOverlay();
-  }
-  renderScene();
+  startSelectedLevel(gameState.currentLevel + 1);
 }
 
 /**
@@ -4765,12 +6324,16 @@ function updateLevelHud() {
   const level = LEVEL_CONFIG[gameState.currentLevel - 1];
   const forest = isAutumnForest();
   const island = isIslandAdventure();
+  const eternal = isEternalKingdom();
+  const secretGarden = isSecretGarden();
   const hudPanel = document.querySelector(".hud-panel");
   const territoryProgress = document.querySelector(".territory-progress");
   const sectionLabel = document.getElementById("levelSectionLabel");
   const targetLabel = document.getElementById("levelTargetLabel");
   const guardsLabel = document.getElementById("levelGuardsLabel");
   const objectiveInstructions = document.getElementById("forestObjectiveInstructions");
+  const interactionPrompt = document.getElementById("forestInteractionPrompt");
+  const islandInteractButton = document.getElementById("islandInteractBtn");
   const instructions = [
     document.getElementById("instructionOne"),
     document.getElementById("instructionTwo"),
@@ -4781,19 +6344,45 @@ function updateLevelHud() {
   const controlsText = document.getElementById("controlsText");
   updateLevelTheme();
   if (hudPanel) {
-    hudPanel.dataset.mode = island ? "island" : forest ? "forest" : "garden";
+    hudPanel.dataset.mode = island
+      ? "island"
+      : forest
+        ? "forest"
+        : secretGarden
+          ? "secret"
+          : eternal
+            ? "eternal"
+          : "garden";
   }
   if (territoryProgress) {
-    territoryProgress.dataset.mode = island ? "island" : forest ? "forest" : "garden";
+    territoryProgress.dataset.mode = island
+      ? "island"
+      : forest
+        ? "forest"
+        : secretGarden
+          ? "secret"
+          : eternal
+            ? "eternal"
+          : "garden";
   }
   if (sectionLabel) {
-    sectionLabel.textContent = island ? "Tropical Island" : forest ? "Forest" : "Conservatory Wing";
+    sectionLabel.textContent = island
+      ? "Tropical Island"
+      : forest
+        ? "Forest"
+        : secretGarden
+          ? "Hidden Greenhouse"
+        : eternal
+          ? "Palace Garden"
+          : "Conservatory Wing";
   }
   if (targetLabel) {
     targetLabel.textContent = island
       ? "Water Kingdom Objective"
       : forest
         ? "Restoration Objective"
+        : secretGarden
+          ? "Garden Mystery"
         : "Capture Target";
   }
   if (guardsLabel) {
@@ -4801,13 +6390,27 @@ function updateLevelHud() {
       ? "Island Guardians"
       : forest
         ? "Forest Guardians"
+        : secretGarden
+          ? "Garden Keepers"
         : "Patrol Threat";
   }
   if (objectiveInstructions) {
-    objectiveInstructions.hidden = !forest && !island;
+    objectiveInstructions.hidden = !forest && !island && !secretGarden;
     objectiveInstructions.textContent = island
       ? "Collect four water crystals, solve the three pipe gates, then enter the restored temple."
-      : "Find the three golden seeds, then press E beside each ancient tree to bring it back to life.";
+      : secretGarden
+        ? "Find all 3 hidden keys, remember the 4-flower sequence, then use the keys to restore the fountain. Press E or INTERACT nearby."
+        : "Find the three golden seeds, then press E beside each ancient tree to bring it back to life.";
+  }
+  if (interactionPrompt && !forest && !island && !secretGarden) {
+    interactionPrompt.hidden = true;
+  }
+  if (islandInteractButton && !island && !secretGarden) {
+    islandInteractButton.hidden = true;
+  }
+  const puzzleRetryButton = document.getElementById("secretPuzzleRetryBtn");
+  if (puzzleRetryButton && !secretGarden) {
+    puzzleRetryButton.hidden = true;
   }
   const gardenInstructions = [
     "Trace safe paths from the conservatory border to enclose and claim glowing botanical territory.",
@@ -4830,12 +6433,30 @@ function updateLevelHud() {
     "Cross turquoise water only on the wooden bridges or stepping stones.",
     "Activate all three gates, then press E beside the central temple entrance.",
   ];
+  const eternalInstructions = [
+    "Follow the stone walks and draw safe paths through the palace garden.",
+    "Return to a safe tile to claim the garden beds enclosed by your trail.",
+    "Gather the garden's muted blooms for bonus points.",
+    "Watch both wardens while choosing a path across the grounds.",
+    "Restore the full garden to complete the Eternal Botanical Kingdom.",
+  ];
+  const secretGardenInstructions = [
+    "Explore the flower beds and look for a soft golden glint to find each hidden key.",
+    "Visit the four-flower station and press E or INTERACT to watch its short sequence.",
+    "Repeat the sequence with keys 1, 2, 3, and 4; use RETRY SEQUENCE if you miss.",
+    "Follow the hedge openings through the small maze to reach the fountain.",
+    "Bring all three keys and the solved flower sequence to the fountain, then press E.",
+  ];
   instructions.forEach((instruction, index) => {
     if (instruction) {
       instruction.textContent = forest
         ? forestInstructions[index]
         : island
           ? islandInstructions[index]
+          : secretGarden
+            ? secretGardenInstructions[index]
+          : eternal
+            ? eternalInstructions[index]
           : gardenInstructions[index];
     }
   });
@@ -4844,6 +6465,10 @@ function updateLevelHud() {
       ? "Move with Arrow Keys or WASD. Collect the three glowing seeds, then press E beside each ancient tree to restore it."
       : island
         ? "Explore with Arrow Keys or WASD. Press E at water gates; use left/right to select pipes and up/down or E to rotate them."
+        : secretGarden
+          ? "Move with Arrow Keys or WASD. Press E or INTERACT near the flower station and fountain; repeat the sequence with keys 1-4."
+        : eternal
+          ? "Move with Arrow Keys or WASD. Explore the quiet palace garden and gather its muted blooms."
         : "Move with Arrow Keys or WASD. Enclose garden beds to capture territory and move quietly around sound-sensitive guards.";
   }
   const levelValue = document.getElementById("levelValue");
@@ -4876,22 +6501,28 @@ function updateLevelHud() {
     ? `LEVEL ${gameState.currentLevel}`
     : island
       ? `LEVEL ${gameState.currentLevel}`
+      : secretGarden
+        ? `LEVEL ${gameState.currentLevel}`
       : `${gameState.currentLevel} / ${LEVEL_CONFIG.length}`;
   nameElement.textContent = level.name;
   targetElement.textContent = forest
     ? "Restore all 3 ancient trees"
     : island
       ? "Collect 4 crystals, activate 3 gates, enter temple"
+      : secretGarden
+        ? "Find 3 keys, solve the flower sequence, restore fountain"
       : `${level.territoryTarget}% Territory`;
   guardsElement.textContent = forest
     ? "2 Forest Guardians · watch the paths"
     : island
       ? "2 Island Guardians · watch the currents"
+      : secretGarden
+        ? "2 Garden Keepers · gentle patrols"
       : `2 Guards · ${Math.round(level.guardSpeedMultiplier * 100)}% patrol speed`;
   descriptionElement.textContent = level.description;
   progressElement.style.setProperty(
     "--territory-target",
-    forest || island ? "100%" : `${level.territoryTarget}%`
+    forest || island || secretGarden ? "100%" : `${level.territoryTarget}%`
   );
   const progressHeading = document.getElementById("territoryProgressLabel");
   if (progressHeading) {
@@ -4899,12 +6530,18 @@ function updateLevelHud() {
       ? "Water kingdom restoration"
       : forest
         ? "Forest restoration"
-        : "Garden restoration";
+        : secretGarden
+          ? "Secret garden mystery"
+        : eternal
+          ? "Quiet garden exploration"
+          : "Garden restoration";
   }
   progressValue.textContent = forest
     ? `0 / ${FOREST_TREES.length} trees restored · 0 / ${FOREST_SEED_LOCATIONS.length} seeds`
     : island
       ? `0 / ${ISLAND_CRYSTAL_LOCATIONS.length} crystals · 0 / ${ISLAND_GATE_CONFIG.length} water gates`
+      : secretGarden
+        ? `0 / ${SECRET_GARDEN_KEYS.length} keys · Flower puzzle unsolved`
       : `0% of ${level.territoryTarget}%`;
   if (forest) {
     updateForestObjectiveHud();
@@ -4913,6 +6550,10 @@ function updateLevelHud() {
   if (island) {
     updateIslandAdventureHud();
     updateIslandInteractionPrompt();
+  }
+  if (secretGarden) {
+    updateSecretGardenHud();
+    updateSecretGardenInteractionPrompt();
   }
   return true;
 }
@@ -4929,6 +6570,7 @@ function showLevelCompleteOverlay() {
   const territory = document.getElementById("completionTerritory");
   const territoryLabel = document.getElementById("completionTerritoryLabel");
   const nextButton = document.getElementById("completionNextBtn");
+  const mapButton = document.getElementById("completionMapBtn");
   const finalLevel = gameState.currentLevel === LEVEL_CONFIG.length;
 
   if (!overlay || !title || !eyebrow || !message || !score || !territory || !territoryLabel || !nextButton) {
@@ -4936,8 +6578,10 @@ function showLevelCompleteOverlay() {
     return;
   }
 
-  title.textContent = finalLevel
-    ? "ALL LEVELS COMPLETE"
+  title.textContent = isSecretGarden()
+    ? "SECRET GARDEN RESTORED!"
+    : finalLevel
+    ? "ALL LEVELS COMPLETED"
     : gameState.currentLevel === 2
       ? "ENCHANTED GARDEN COMPLETED!"
       : gameState.currentLevel === 3
@@ -4945,7 +6589,9 @@ function showLevelCompleteOverlay() {
         : gameState.currentLevel === 4
           ? "THE WATER KINGDOM RESTORED!"
           : `LEVEL ${gameState.currentLevel} COMPLETE`;
-  eyebrow.textContent = finalLevel
+  eyebrow.textContent = isSecretGarden()
+    ? "YOU COMPLETED HERBARIUM PLANIMETER!"
+    : finalLevel
     ? "THE CONSERVATORY FLOURISHES"
     : gameState.currentLevel === 2
       ? "THE MOONBLOOM SANCTUARY IS RESTORED"
@@ -4954,8 +6600,9 @@ function showLevelCompleteOverlay() {
         : gameState.currentLevel === 4
           ? "THE ISLAND WATERS FLOW AGAIN"
           : "A GARDEN RESTORED";
-  message.textContent =
-    gameState.currentLevel === 1
+  message.textContent = isSecretGarden()
+    ? "The hidden keys and flower song have restored the fountain. The secret garden blooms again."
+    : gameState.currentLevel === 1
       ? "Your careful survey has helped the Beginner Garden flourish."
       : gameState.currentLevel === 3
         ? "The three ancient trees bloom again, and the autumn forest is full of life."
@@ -4963,27 +6610,36 @@ function showLevelCompleteOverlay() {
           ? "Four water crystals and three restored gates have awakened the ancient temple."
           : `${LEVEL_CONFIG[gameState.currentLevel - 1].name} has been restored.`;
   score.textContent = String(gameState.territory.score);
-  territoryLabel.textContent = gameState.currentLevel === 4
+  territoryLabel.textContent = isSecretGarden()
+    ? "MYSTERY SOLVED"
+    : gameState.currentLevel === 4
     ? "KINGDOM OBJECTIVES"
     : gameState.currentLevel === 3
       ? "TREES RESTORED"
     : "TERRITORY CAPTURED";
-  territory.textContent = gameState.currentLevel === 4
+  territory.textContent = isSecretGarden()
+    ? `${SECRET_GARDEN_KEYS.length} KEYS · FLOWER PUZZLE · FOUNTAIN`
+    : gameState.currentLevel === 4
     ? `${ISLAND_CRYSTAL_LOCATIONS.length} CRYSTALS · ${ISLAND_GATE_CONFIG.length} GATES`
     : gameState.currentLevel === 3
       ? `${FOREST_TREES.length} / ${FOREST_TREES.length}`
       : formatTerritoryPercentage(
           (gameState.territory.capturedTileCount / TOTAL_CAPTURABLE_TILES) * 100
         );
-  nextButton.textContent = finalLevel ? "ALL LEVELS COMPLETE" : "NEXT LEVEL";
+  nextButton.textContent = finalLevel ? "ALL LEVELS COMPLETED" : "NEXT LEVEL";
   nextButton.disabled = finalLevel;
+  if (mapButton) {
+    mapButton.hidden = false;
+  }
   overlay.dataset.theme = isIslandAdventure()
     ? "island"
     : isAutumnForest()
       ? "autumn"
       : isEnchantedGarden()
         ? "enchanted"
-        : "conservatory";
+        : isEternalKingdom()
+          ? "eternal"
+          : "conservatory";
   overlay.hidden = false;
   hideGameOverOverlay();
   nextButton.focus();
@@ -5033,9 +6689,12 @@ function showLevelIntroOverlay() {
   const controls = document.getElementById("introControls");
   const beginButton = document.getElementById("beginLevelBtn");
   const level = LEVEL_CONFIG[gameState.currentLevel - 1];
+  const mapLevel = WORLD_MAP_LEVELS[gameState.currentLevel - 1];
   const enchanted = isEnchantedGarden();
   const forest = isAutumnForest();
   const island = isIslandAdventure();
+  const eternal = isEternalKingdom();
+  const secretGarden = isSecretGarden();
   updateLevelTheme();
   overlay.dataset.theme = island
     ? "island"
@@ -5043,7 +6702,9 @@ function showLevelIntroOverlay() {
       ? "autumn"
       : enchanted
         ? "enchanted"
-        : "conservatory";
+        : eternal
+          ? "eternal"
+          : "conservatory";
   if (title) {
     title.textContent = forest
       ? "LEVEL 3 - THE LOST TREE SPIRITS"
@@ -5051,7 +6712,9 @@ function showLevelIntroOverlay() {
         ? "LEVEL 4 - THE LOST WATER KINGDOM"
         : enchanted
           ? "LEVEL 2 - ENCHANTED GARDEN"
-          : "LEVEL 1";
+          : eternal
+            ? "LEVEL 5 - THE SECRET GARDEN MYSTERY"
+          : "LEVEL 1 - SUNRISE GARDEN";
   }
   if (subtitle) {
     subtitle.textContent = forest
@@ -5060,7 +6723,9 @@ function showLevelIntroOverlay() {
         ? "A MAGICAL TROPICAL ISLAND ADVENTURE"
         : enchanted
           ? "Enter the magical world of glowing plants"
-          : "BEGINNER GARDEN";
+          : eternal
+            ? "A HIDDEN GREENHOUSE FULL OF GENTLE MYSTERIES"
+          : mapLevel.title;
   }
   if (message) {
     message.textContent = level.description;
@@ -5072,13 +6737,17 @@ function showLevelIntroOverlay() {
         ? "THE WATER KINGDOM NEEDS YOU"
         : enchanted
           ? "A MOONLIT SANCTUARY AWAITS"
-          : "YOUR BOTANICAL ADVENTURE BEGINS";
+          : eternal
+            ? "THREE KEYS. ONE FLOWER SONG. A FOUNTAIN TO RESTORE."
+            : "YOUR BOTANICAL ADVENTURE BEGINS";
   }
   if (target) {
     target.textContent = island
       ? `${ISLAND_CRYSTAL_LOCATIONS.length}`
       : forest
         ? `${FOREST_SEED_LOCATIONS.length}`
+        : secretGarden
+          ? `${SECRET_GARDEN_KEYS.length}`
         : `${level.territoryTarget}%`;
   }
   if (patrol) {
@@ -5086,6 +6755,8 @@ function showLevelIntroOverlay() {
       ? `${ISLAND_GATE_CONFIG.length}`
       : forest
         ? `${FOREST_TREES.length}`
+        : secretGarden
+          ? `${SECRET_GARDEN_PUZZLE.sequence.length}`
         : `${Math.round(level.guardSpeedMultiplier * 100)}%`;
   }
   if (targetLabel) {
@@ -5093,6 +6764,8 @@ function showLevelIntroOverlay() {
       ? "WATER CRYSTALS"
       : forest
         ? "MAGICAL SEEDS"
+        : secretGarden
+          ? "HIDDEN KEYS"
         : "GARDEN TARGET";
   }
   if (patrolLabel) {
@@ -5100,6 +6773,8 @@ function showLevelIntroOverlay() {
       ? "ANCIENT GATES"
       : forest
         ? "TREES TO RESTORE"
+        : secretGarden
+          ? "FLOWER SEQUENCE"
         : "GUARD PATROLS";
   }
   if (controls) {
@@ -5107,6 +6782,8 @@ function showLevelIntroOverlay() {
       ? "Explore with <kbd>ARROWS</kbd> or <kbd>WASD</kbd> · tune pipes with <kbd>E</kbd>"
       : forest
         ? "Move with <kbd>ARROWS</kbd> or <kbd>WASD</kbd> · restore trees with <kbd>E</kbd>"
+        : secretGarden
+          ? "Move with <kbd>ARROWS</kbd> or <kbd>WASD</kbd> · interact with <kbd>E</kbd> · repeat flowers with <kbd>1</kbd>–<kbd>4</kbd>"
         : "Move with <kbd>ARROWS</kbd> or <kbd>WASD</kbd>";
   }
   if (beginButton) {
@@ -5116,6 +6793,8 @@ function showLevelIntroOverlay() {
         ? "SAIL TO THE ISLAND"
         : enchanted
           ? "START LEVEL"
+          : eternal
+            ? "ENTER THE SECRET GARDEN"
           : "ENTER THE GARDEN";
   }
   overlay.hidden = false;
@@ -5150,42 +6829,16 @@ function updateLevelButton() {
     return;
   }
 
-  const finalLevelComplete =
-    gameState.isLevelComplete &&
-    gameState.currentLevel === LEVEL_CONFIG.length;
-  startButton.textContent = gameState.isLevelComplete
-    ? finalLevelComplete
-      ? "NEW GAME"
-      : "NEXT LEVEL"
-    : "Start Game";
-  startButton.setAttribute(
-    "aria-label",
-    gameState.isLevelComplete
-      ? finalLevelComplete
-        ? "Start a New Game"
-        : "Next Level"
-      : "Start Game"
-  );
+  startButton.textContent = "WORLD MAP";
+  startButton.setAttribute("aria-label", "Open the world map");
   startButton.disabled = false;
 }
 
 /**
- * Routes the existing primary button to a new game or the next level.
+ * Opens the level map without resetting the current level or saved progress.
  */
 function handleStartButtonClick() {
-  if (!gameState.isGameStarted) {
-    beginCurrentLevel();
-    return;
-  }
-
-  if (
-    !gameState.isLevelComplete ||
-    gameState.currentLevel === LEVEL_CONFIG.length
-  ) {
-    startNewGame();
-  } else {
-    advanceToNextLevel();
-  }
+  showWorldMap(true);
 }
 
 /**
@@ -5406,7 +7059,9 @@ function updateTerritoryHud(capturedTileCount, score) {
   };
   territoryElement.textContent = currentTerritoryText;
   updateTerritoryProgressBar(
-    isIslandAdventure()
+    isSecretGarden()
+      ? getSecretGardenProgressPercentage()
+      : isIslandAdventure()
       ? ((gameState.islandAdventure.crystalsCollected +
           gameState.islandAdventure.gates.filter((gate) => gate.activated).length) /
           (ISLAND_CRYSTAL_LOCATIONS.length + ISLAND_GATE_CONFIG.length)) *
@@ -5430,6 +7085,9 @@ function updateTerritoryHud(capturedTileCount, score) {
       { duration: 520, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" }
     );
   }
+  if (score !== previousScore) {
+    saveProgress(score);
+  }
 
   return (
     scoreElement.textContent === scoreText &&
@@ -5447,7 +7105,7 @@ function updateTerritoryPercentage(timestamp) {
     return;
   }
 
-  if (isAutumnForest() || isIslandAdventure()) {
+  if (isAutumnForest() || isIslandAdventure() || isSecretGarden()) {
     territoryElement.textContent = "—";
     return;
   }
@@ -5509,6 +7167,27 @@ function updateTerritoryProgressBar(percentage) {
     territoryProgressValue.textContent =
       `${crystalsCollected} / ${ISLAND_CRYSTAL_LOCATIONS.length} crystals · ` +
       `${gatesActivated} / ${ISLAND_GATE_CONFIG.length} water gates`;
+    return;
+  }
+
+  if (isSecretGarden()) {
+    const keys = gameState.secretGarden.keysCollected;
+    const puzzleSolved = gameState.secretGarden.puzzle.solved;
+    const fountainRestored = gameState.secretGarden.fountainRestored;
+    const completedSteps = keys + Number(puzzleSolved) + Number(fountainRestored);
+    const totalSteps = SECRET_GARDEN_KEYS.length + 2;
+    territoryProgressFill.style.width = `${(completedSteps / totalSteps) * 100}%`;
+    territoryProgress.setAttribute("aria-valuemax", String(totalSteps));
+    territoryProgress.setAttribute("aria-valuenow", String(completedSteps));
+    territoryProgress.setAttribute(
+      "aria-valuetext",
+      `${keys} of ${SECRET_GARDEN_KEYS.length} keys collected; flower sequence ` +
+        `${puzzleSolved ? "solved" : "unsolved"}; fountain ` +
+        `${fountainRestored ? "restored" : "not restored"}`
+    );
+    territoryProgressValue.textContent =
+      `${keys} / ${SECRET_GARDEN_KEYS.length} keys · Flower puzzle ` +
+      `${puzzleSolved ? "solved" : "unsolved"}`;
     return;
   }
 
@@ -5659,6 +7338,7 @@ function isNearIslandTemple() {
 
 function updateIslandInteractionPrompt() {
   const prompt = document.getElementById("forestInteractionPrompt");
+  const interactButton = document.getElementById("islandInteractBtn");
   if (!prompt) {
     return;
   }
@@ -5666,15 +7346,24 @@ function updateIslandInteractionPrompt() {
     if (!isAutumnForest()) {
       prompt.hidden = true;
     }
+    if (interactButton) {
+      interactButton.hidden = true;
+    }
     return;
   }
 
   const island = gameState.islandAdventure;
+  const nearTemple = isNearIslandTemple();
+  const templeUnlocked = isIslandTempleUnlocked();
   let message;
   if (island.activeGateIndex !== null) {
     message = "← / → SELECT PIPE · ↑ / ↓ OR E ROTATE · ESC CLOSE";
-  } else if (isNearIslandTemple()) {
-    message = isIslandTempleUnlocked()
+  } else if (island.templeRestored) {
+    message = "THE ANCIENT TEMPLE IS RESTORED";
+  } else if (island.templeRestorationStartedAtMs !== null) {
+    message = "THE TEMPLE IS AWAKENING...";
+  } else if (nearTemple) {
+    message = templeUnlocked
       ? "PRESS E TO ENTER THE ANCIENT TEMPLE"
       : "The temple needs all 4 crystals and all 3 water gates.";
   } else {
@@ -5694,6 +7383,17 @@ function updateIslandInteractionPrompt() {
   prompt.hidden = false;
   if (prompt.textContent !== message) {
     prompt.textContent = message;
+  }
+  if (interactButton) {
+    interactButton.hidden = !(
+      nearTemple &&
+      templeUnlocked &&
+      island.templeRestorationStartedAtMs === null &&
+      !island.templeRestored &&
+      gameState.isGameStarted &&
+      !gameState.isGameOver &&
+      !gameState.isLevelComplete
+    );
   }
 }
 
@@ -5902,6 +7602,44 @@ function startIslandTempleRestoration() {
   return true;
 }
 
+function handleIslandInteractButtonClick() {
+  if (
+    isSecretGarden() &&
+    gameState.isGameStarted &&
+    !gameState.isGameOver &&
+    !gameState.isLevelComplete &&
+    (isNearSecretGardenPuzzle() || isNearSecretGardenFountain())
+  ) {
+    handleSecretGardenInteraction();
+    return;
+  }
+  if (
+    !isIslandAdventure() ||
+    !gameState.isGameStarted ||
+    gameState.isGameOver ||
+    gameState.isLevelComplete ||
+    !isNearIslandTemple() ||
+    !isIslandTempleUnlocked()
+  ) {
+    return;
+  }
+
+  handleIslandInteraction();
+}
+
+function handleSecretPuzzleRetryButtonClick() {
+  if (
+    !isSecretGarden() ||
+    !gameState.isGameStarted ||
+    gameState.isGameOver ||
+    gameState.isLevelComplete ||
+    !gameState.secretGarden.puzzle.failed
+  ) {
+    return;
+  }
+  playSecretFlowerSequence();
+}
+
 function updateIslandAdventure(timestamp) {
   const island = gameState.islandAdventure;
   island.effects = island.effects.filter(
@@ -5931,6 +7669,7 @@ function updateIslandAdventure(timestamp) {
       ["#fff0a3", "#48e0d1", "#77d9f4", "#ffae91"]
     );
     completeLevel();
+    updateIslandInteractionPrompt();
   }
 }
 
@@ -6122,7 +7861,10 @@ function tryStartPlayerStep(direction) {
   if (
     !direction ||
     player.isMoving ||
-    (isIslandAdventure() && gameState.islandAdventure.activeGateIndex !== null)
+    (isIslandAdventure() && gameState.islandAdventure.activeGateIndex !== null) ||
+    (isSecretGarden() &&
+      (gameState.secretGarden.puzzle.active ||
+        gameState.secretGarden.fountainRestorationStartedAtMs !== null))
   ) {
     return false;
   }
@@ -6159,6 +7901,7 @@ function tryStartPlayerStep(direction) {
   if (
     !isAutumnForest() &&
     !isIslandAdventure() &&
+    !isSecretGarden() &&
     !capturePath.isActive &&
     isSafeGardenTile(player.col, player.row) &&
     !destinationIsSafe
@@ -6205,10 +7948,14 @@ function updatePlayer(deltaMs) {
         if (player.col === 15 && player.row === 6) {
           startIslandTempleRestoration();
         }
+      } else if (isSecretGarden()) {
+        collectSecretGardenKeyAtTile(player.col, player.row);
       } else {
         collectFlowerAtTile(player.col, player.row);
       }
-      recordCapturePathTile(player.col, player.row);
+      if (!isSecretGarden()) {
+        recordCapturePathTile(player.col, player.row);
+      }
 
       if (input.queuedDirection) {
         const nextDir = input.queuedDirection;
@@ -6253,8 +8000,18 @@ function handleKeyDown(event) {
   ) {
     return;
   }
+  if (
+    isSecretGarden() &&
+    gameState.secretGarden.puzzle.active &&
+    handleSecretGardenPuzzleKey(event)
+  ) {
+    return;
+  }
 
-  if (event.key.toLowerCase() === "e") {
+  const isInteractKey =
+    event.code === "KeyE" ||
+    (typeof event.key === "string" && event.key.toLowerCase() === "e");
+  if (isInteractKey) {
     if (typeof event.preventDefault === "function") {
       event.preventDefault();
     }
@@ -6266,8 +8023,10 @@ function handleKeyDown(event) {
     ) {
       if (isIslandAdventure()) {
         handleIslandInteraction();
+      } else if (isSecretGarden()) {
+        handleSecretGardenInteraction();
       } else {
-      restoreNearbyForestTree();
+        restoreNearbyForestTree();
       }
     }
     return;
@@ -6379,7 +8138,7 @@ function registerInputListeners() {
   gameState.canvas.addEventListener("pointerleave", handleCanvasPointerLeave);
   const restartButton = document.getElementById("restartBtn");
   if (restartButton) {
-    restartButton.addEventListener("click", () => restartCurrentLevel());
+    restartButton.addEventListener("click", () => restartCurrentLevel(true));
   } else {
     console.error("Input registration failed: #restartBtn element not found.");
   }
@@ -6413,6 +8172,108 @@ function registerInputListeners() {
   } else {
     console.error("Input registration failed: #gameOverRetryBtn element not found.");
   }
+  const gameOverMapButton = document.getElementById("gameOverMapBtn");
+  if (gameOverMapButton) {
+    gameOverMapButton.addEventListener("click", () => showWorldMap());
+  } else {
+    console.error("Input registration failed: #gameOverMapBtn element not found.");
+  }
+  const islandInteractButton = document.getElementById("islandInteractBtn");
+  if (islandInteractButton) {
+    islandInteractButton.addEventListener("click", handleIslandInteractButtonClick);
+  } else {
+    console.error("Input registration failed: #islandInteractBtn element not found.");
+  }
+  const secretPuzzleRetryButton = document.getElementById("secretPuzzleRetryBtn");
+  if (secretPuzzleRetryButton) {
+    secretPuzzleRetryButton.addEventListener("click", handleSecretPuzzleRetryButtonClick);
+  } else {
+    console.error("Input registration failed: #secretPuzzleRetryBtn element not found.");
+  }
+  const menuPlayButton = document.getElementById("menuPlayBtn");
+  if (menuPlayButton) {
+    menuPlayButton.addEventListener("click", showNewGameConfirmation);
+  } else {
+    console.error("Input registration failed: #menuPlayBtn element not found.");
+  }
+  const menuContinueButton = document.getElementById("menuContinueBtn");
+  if (menuContinueButton) {
+    menuContinueButton.addEventListener("click", continueAdventure);
+  } else {
+    console.error("Input registration failed: #menuContinueBtn element not found.");
+  }
+  const menuMapButton = document.getElementById("menuMapBtn");
+  if (menuMapButton) {
+    menuMapButton.addEventListener("click", () => showWorldMap());
+  } else {
+    console.error("Input registration failed: #menuMapBtn element not found.");
+  }
+  const mapLocations = document.getElementById("worldMapLocations");
+  if (mapLocations) {
+    mapLocations.addEventListener("click", (event) => {
+      if (!(event.target instanceof Element)) {
+        return;
+      }
+      const location = event.target.closest("[data-level-id]");
+      if (!location || location.disabled) {
+        return;
+      }
+      const levelNumber = LEVEL_CONFIG.findIndex(
+        (level) => level.id === location.dataset.levelId
+      ) + 1;
+      startSelectedLevel(levelNumber);
+    });
+  } else {
+    console.error("Input registration failed: #worldMapLocations element not found.");
+  }
+  const mapContinueButton = document.getElementById("mapContinueBtn");
+  if (mapContinueButton) {
+    mapContinueButton.addEventListener("click", continueAdventure);
+  } else {
+    console.error("Input registration failed: #mapContinueBtn element not found.");
+  }
+  const mapReturnButton = document.getElementById("mapReturnBtn");
+  if (mapReturnButton) {
+    mapReturnButton.addEventListener("click", returnFromWorldMap);
+  } else {
+    console.error("Input registration failed: #mapReturnBtn element not found.");
+  }
+  const mapMenuButton = document.getElementById("mapMenuBtn");
+  if (mapMenuButton) {
+    mapMenuButton.addEventListener("click", showMainMenu);
+  } else {
+    console.error("Input registration failed: #mapMenuBtn element not found.");
+  }
+  const mapNewGameButton = document.getElementById("mapNewGameBtn");
+  if (mapNewGameButton) {
+    mapNewGameButton.addEventListener("click", showNewGameConfirmation);
+  } else {
+    console.error("Input registration failed: #mapNewGameBtn element not found.");
+  }
+  const confirmNewGameButton = document.getElementById("confirmNewGameBtn");
+  if (confirmNewGameButton) {
+    confirmNewGameButton.addEventListener("click", startNewGame);
+  } else {
+    console.error("Input registration failed: #confirmNewGameBtn element not found.");
+  }
+  const cancelNewGameButton = document.getElementById("cancelNewGameBtn");
+  if (cancelNewGameButton) {
+    cancelNewGameButton.addEventListener("click", cancelNewGameConfirmation);
+  } else {
+    console.error("Input registration failed: #cancelNewGameBtn element not found.");
+  }
+  const introMapButton = document.getElementById("introMapBtn");
+  if (introMapButton) {
+    introMapButton.addEventListener("click", () => showWorldMap());
+  } else {
+    console.error("Input registration failed: #introMapBtn element not found.");
+  }
+  const completionMapButton = document.getElementById("completionMapBtn");
+  if (completionMapButton) {
+    completionMapButton.addEventListener("click", () => showWorldMap());
+  } else {
+    console.error("Input registration failed: #completionMapBtn element not found.");
+  }
   gameState.input.listenersRegistered = true;
 }
 
@@ -6422,7 +8283,22 @@ function registerInputListeners() {
 function drawPlayer() {
   const { ctx, player, gridBounds } = gameState;
   const { tileSize } = GAME_CONFIG.grid;
-  const colors = isEnchantedGarden()
+  const colors = isEternalKingdom()
+    ? {
+        ...GAME_CONFIG.palette.player,
+        aura: "rgba(142, 165, 126, 0.1)",
+        auraBorder: "rgba(192, 183, 151, 0.48)",
+        shadow: "rgba(10, 15, 11, 0.5)",
+        cloak: "#49614a",
+        cloakHighlight: "#859071",
+        hatBrim: "#9b8969",
+        hatRim: "#6d624e",
+        hatBand: "#354538",
+        hatCrown: "#bcae89",
+        brassAccent: "#c5ae83",
+        sprigLeaf: "#899474",
+      }
+    : isEnchantedGarden()
     ? {
         ...GAME_CONFIG.palette.player,
         aura: "rgba(104, 189, 255, 0.3)",
@@ -6453,7 +8329,7 @@ function drawPlayer() {
   // Soft emerald aura & gold locator ring centered on the tile
   const auraGlow = ctx.createRadialGradient(0, 0, 3, 0, 0, 14);
   auraGlow.addColorStop(0, colors.aura);
-  auraGlow.addColorStop(1, "rgba(76, 227, 150, 0)");
+  auraGlow.addColorStop(1, isEternalKingdom() ? "rgba(142, 165, 126, 0)" : "rgba(76, 227, 150, 0)");
   ctx.fillStyle = auraGlow;
   ctx.beginPath();
   ctx.arc(0, 0, 14, 0, Math.PI * 2);
@@ -6554,19 +8430,23 @@ function drawGameOverOverlay() {
   const centerY = GAME_CONFIG.canvasHeight / 2;
 
   ctx.save();
-  ctx.fillStyle = "rgba(3, 12, 8, 0.78)";
+  ctx.fillStyle = isEternalKingdom()
+    ? "rgba(12, 20, 15, 0.76)"
+    : "rgba(3, 12, 8, 0.78)";
   ctx.fillRect(0, 0, GAME_CONFIG.canvasWidth, GAME_CONFIG.canvasHeight);
 
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.shadowColor = "rgba(255, 104, 96, 0.65)";
-  ctx.shadowBlur = 18;
-  ctx.fillStyle = "#fff2e8";
+  ctx.shadowColor = isEternalKingdom()
+    ? "rgba(177, 142, 135, 0.18)"
+    : "rgba(255, 104, 96, 0.65)";
+  ctx.shadowBlur = isEternalKingdom() ? 2 : 18;
+  ctx.fillStyle = isEternalKingdom() ? "#e1d5bd" : "#fff2e8";
   ctx.font = "700 48px Georgia, serif";
   ctx.fillText("GAME OVER", centerX, centerY - 12);
 
   ctx.shadowBlur = 0;
-  ctx.fillStyle = "#c8d8ca";
+  ctx.fillStyle = isEternalKingdom() ? "#c2c2aa" : "#c8d8ca";
   ctx.font = "16px Georgia, serif";
   ctx.fillText("Press RESTART to try again", centerX, centerY + 31);
   ctx.restore();
@@ -6586,6 +8466,8 @@ function renderScene() {
     drawIslandLandscape();
     drawIslandWorldObjects();
     drawIslandAtmosphere();
+  } else if (isEternalKingdom()) {
+    drawEternalGardenBackdrop();
   } else {
     drawConservatoryBackdrop();
     drawGardenLandscape();
@@ -6596,11 +8478,28 @@ function renderScene() {
   } else if (!isIslandAdventure()) {
     drawGardenTiles();
     drawActiveTile();
-    drawGridLines();
-    drawGardenDecorations();
-    drawCollectibleFlowers();
-    if (isEnchantedGarden()) {
-      drawEnchantedFireflies();
+    if (isEternalKingdom()) {
+      drawEternalGardenLandscape();
+      if (isSecretGarden()) {
+        drawSecretGardenPonds();
+      }
+      drawGridLines();
+      drawGardenDecorations();
+      if (isSecretGarden()) {
+        drawSecretGardenMaze();
+      }
+      drawEternalGardenLandmarks();
+      drawCollectibleFlowers();
+      if (isSecretGarden()) {
+        drawSecretGardenObjects();
+      }
+    } else {
+      drawGridLines();
+      drawGardenDecorations();
+      drawCollectibleFlowers();
+      if (isEnchantedGarden()) {
+        drawEnchantedFireflies();
+      }
     }
   }
   drawGuards();
@@ -6617,8 +8516,15 @@ function renderScene() {
     drawIslandPipePuzzle();
   } else {
     drawFlowerCollectionEffects();
-    drawCornerFoliage();
-    drawConservatoryVignette();
+    if (isEternalKingdom()) {
+      drawEternalGardenAtmosphere();
+      if (isSecretGarden()) {
+        updateSecretGardenInteractionPrompt();
+      }
+    } else {
+      drawCornerFoliage();
+      drawConservatoryVignette();
+    }
   }
   drawGameOverOverlay();
 }
@@ -6641,13 +8547,20 @@ function gameLoop(timestamp) {
   gameState.loop.lastTimestamp = timestamp;
 
   if (gameState.isGameStarted && !gameState.isGameOver && !gameState.isLevelComplete) {
-    updatePlayer(deltaMs);
+    const secretInteractionPaused =
+      isSecretGarden() &&
+      (gameState.secretGarden.puzzle.active ||
+        gameState.secretGarden.fountainRestorationStartedAtMs !== null);
+    if (!secretInteractionPaused) {
+      updatePlayer(deltaMs);
+    }
     const islandInteractionPaused =
       isIslandAdventure() &&
       (gameState.islandAdventure.activeGateIndex !== null ||
         gameState.islandAdventure.templeRestorationStartedAtMs !== null);
     if (
       !islandInteractionPaused &&
+      !secretInteractionPaused &&
       !gameState.isGameOver &&
       !gameState.isLevelComplete
     ) {
@@ -6676,6 +8589,8 @@ function gameLoop(timestamp) {
     }
   } else if (isIslandAdventure()) {
     updateIslandAdventure(timestamp);
+  } else if (isSecretGarden()) {
+    updateSecretGardenAdventure(timestamp);
   }
   renderScene();
 
@@ -6718,17 +8633,17 @@ function initGame() {
   gameState.isGameStarted = false;
   gameState.isGameOver = false;
   gameState.isLevelComplete = false;
-  gameState.currentLevel = 1;
+  getSavedProgress();
 
   calculateGridBounds();
   initializeIslandAdventure();
+  initializeSecretGardenAdventure();
   createGardenGrid();
   initializeFlowers();
   initializeForestAdventure();
   initGuards();
   clearCapturePath();
   gameState.territory.capturedTileCount = 0;
-  gameState.territory.score = 0;
   gameState.captureEffects.startedAtMs = null;
   gameState.captureEffects.path = [];
   gameState.hud.territoryAnimation = {
@@ -6738,11 +8653,12 @@ function initGame() {
     durationMs: gameState.hud.territoryAnimation.durationMs,
   };
   updateLevelHud();
-  updateTerritoryHud(0, 0);
+  updateTerritoryHud(0, gameState.territory.score);
   updateLevelButton();
   initPlayer();
   registerInputListeners();
-  showLevelIntroOverlay();
+  updateWorldMap();
+  showMainMenu();
   renderScene();
   startGameLoop();
 }
